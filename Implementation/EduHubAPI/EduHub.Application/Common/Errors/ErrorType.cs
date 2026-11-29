@@ -1,0 +1,3 @@
+﻿namespace EduHub.Application.Common.Errors;
+
+public enum ErrorType { Validation, Unauthorized, Forbidden, NotFound, Conflict, Unprocessable, RateLimited, Failure }

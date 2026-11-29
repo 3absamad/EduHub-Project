@@ -1,0 +1,9 @@
+﻿global using EduHub.Application.Abstractions;
+global using EduHub.Application.Persistence;
+global using EduHub.Application.Common;
+global using EduHub.Domain.Constants;
+global using EduHub.Domain.Entities.Assessments;
+global using EduHub.Domain.Entities.CourseManagment;
+global using EduHub.Domain.Entities.Transactions;
+global using EduHub.Domain.Entities.UserManagment;
+global using EduHub.Domain.Enums;
