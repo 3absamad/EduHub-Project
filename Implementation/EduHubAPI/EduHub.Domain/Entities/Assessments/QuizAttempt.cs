@@ -1,4 +1,4 @@
-﻿using EduHub.Domain.Entities.User_Managment;
+﻿using EduHub.Domain.Entities.UserManagment;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -7,7 +7,7 @@ namespace EduHub.Domain.Entities.Assessments
 {
     public class QuizAttempt
     {
-        public int AttemptId { get; set; }
+        public int Id { get; set; }
         public int QuizId { get; set; }
         public int StudentId { get; set; }
         public DateTime AttemptDate { get; set; }

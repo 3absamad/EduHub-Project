@@ -1,0 +1,8 @@
+﻿################################################################################
+# This .gitignore file was automatically created by Microsoft(R) Visual Studio.
+################################################################################
+
+/.vs/CopilotSnapshots/BF4433B972DD4748A4F625B98935992F
+.vs/
+bin/
+obj/
