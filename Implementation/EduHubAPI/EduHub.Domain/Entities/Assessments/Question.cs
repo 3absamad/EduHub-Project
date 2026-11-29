@@ -6,7 +6,7 @@ namespace EduHub.Domain.Entities.Assessments
 {
     public class Question
     {
-        public int QuestionId { get; set; }
+        public int Id { get; set; }
         public int QuizId { get; set; }
         public string QuestionText { get; set; } = string.Empty;
         public string QuestionType { get; set; } = string.Empty;

@@ -1,4 +1,4 @@
-﻿using EduHub.Domain.Entities.Course_Managment;
+﻿using EduHub.Domain.Entities.CourseManagment;
 using System;
 using System.Collections.Generic;
 using System.Text;
