@@ -1,5 +1,5 @@
-﻿using EduHub.Domain.Entities.Course_Managment;
-using EduHub.Domain.Entities.User_Managment;
+﻿using EduHub.Domain.Entities.CourseManagment;
+using EduHub.Domain.Entities.UserManagment;
 using System;
 using System.Collections.Generic;
 using System.Text;
