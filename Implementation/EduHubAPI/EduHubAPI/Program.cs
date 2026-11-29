@@ -1,6 +1,6 @@
 namespace EduHubAPI
 {
-    public class Program
+    public partial class Program
     {
         public static void Main(string[] args)
         {
@@ -37,4 +37,5 @@ namespace EduHubAPI
             app.Run();
         }
     }
+    public partial class Program { }
 }
