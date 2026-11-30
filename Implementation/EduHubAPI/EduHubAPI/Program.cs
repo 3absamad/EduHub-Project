@@ -1,5 +1,10 @@
 
 using System.Reflection;
+using EduHub.Application.Abstractions;
+using EduHub.Application.Persistence;
+using EduHub.Infrastructure.Persistence;
+using EduHub.Infrastructure.Services;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using Serilog;
 
@@ -22,7 +27,26 @@ namespace EduHubAPI
             builder.Host.UseSerilog((context, configuration) =>
                 configuration.ReadFrom.Configuration(context.Configuration));
 
-            // Add services
+            // Configure Database
+            var connectionString = builder.Configuration
+                .GetConnectionString("DefaultConnection");
+
+            builder.Services.AddDbContext<AppDbContext>(options =>
+                options.UseSqlServer(connectionString));
+
+            // Register Persistence Services
+            builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+            // Register Current User Service
+            builder.Services.AddHttpContextAccessor();
+            builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+
+            // Register Application Services
+            builder.Services.AddScoped<IProgressService, ProgressService>();
+            builder.Services.AddScoped<INoteService, NoteService>();
+            builder.Services.AddScoped<IBookmarkService, BookmarkService>();
+
+            // Add Controllers
             builder.Services.AddControllers();
             builder.Services.AddEndpointsApiExplorer();
 

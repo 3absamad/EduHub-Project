@@ -24,8 +24,4 @@
     <ProjectReference Include="..\EduHub.Infrastructure\EduHub.Infrastructure.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Controllers\" />
-  </ItemGroup>
-
 </Project>

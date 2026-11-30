@@ -1,11 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using EduHub.Domain.Entities.CourseManagment;
 
 namespace EduHub.Domain.Entities.UserManagment
 {
-    public class Instructor : User
+    public class Instructor
     {
         public int InstructorId { get; set; }
         public string Qualifications { get; set; } = string.Empty;
