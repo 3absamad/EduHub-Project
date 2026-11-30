@@ -1,4 +1,6 @@
+using EduHub.Application.Abstractions;
 using EduHub.Infrastructure.Persistence;
+using EduHub.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace EduHubAPI
@@ -11,6 +13,10 @@ namespace EduHubAPI
 
             builder.Services.AddDbContext<AppDbContext>(options =>
                 options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+            builder.Services.AddScoped<INotificationService, NotificationService>();
+            builder.Services.AddScoped<INotificationQueryService, NotificationQueryService>();
+            builder.Services.AddScoped<IAnnouncementService, AnnouncementService>();
 
             // Add services to the container.
 
