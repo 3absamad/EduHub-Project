@@ -7,7 +7,7 @@ using System.Text;
 
 namespace EduHub.Domain.Entities.UserManagment
 {
-    public class Student : User
+    public class Student
     {
         public int StudentId { get; set; }
         public string EducationLevel { get; set; } = string.Empty;
