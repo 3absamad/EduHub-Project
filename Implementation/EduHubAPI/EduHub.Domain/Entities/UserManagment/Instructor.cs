@@ -5,7 +5,7 @@ using EduHub.Domain.Entities.CourseManagment;
 
 namespace EduHub.Domain.Entities.UserManagment
 {
-    public class Instructor : User
+    public class Instructor
     {
         public int InstructorId { get; set; }
         public string Qualifications { get; set; } = string.Empty;
