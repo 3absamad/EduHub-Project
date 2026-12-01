@@ -1,9 +1,18 @@
+using EduHub.Application;
+using EduHub.Application.Abstractions;
 using EduHub.Infrastructure.Persistence;
+using EduHub.Infrastructure.Services;
+using EduHubAPI.Filters;
+using EduHubAPI.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.OpenApi;
 
 namespace EduHubAPI
 {
-    public class Program
+    /// <summary>Application entry point.</summary>
+    public partial class Program
     {
         public static void Main(string[] args)
         {
@@ -12,23 +21,39 @@ namespace EduHubAPI
             builder.Services.AddDbContext<AppDbContext>(options =>
                 options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-            // Add services to the container.
+            builder.Services
+                .AddApplication()
+                .AddCoursesModule();
 
-            builder.Services.AddControllers();
-            // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+            builder.Services.AddHttpContextAccessor();
+            builder.Services.TryAddScoped<ICurrentUserService, CurrentUserService>();
+
+            builder.Services.AddControllers(options => options.Filters.Add<ValidationFilter>());
 
             builder.Services.AddEndpointsApiExplorer();
-            
-            //builder.Services.AddOpenApi();
-            
-            builder.Services.AddSwaggerGen();
+            builder.Services.AddSwaggerGen(options =>
+            {
+                options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+                {
+                    Name = "Authorization",
+                    Type = SecuritySchemeType.Http,
+                    Scheme = JwtBearerDefaults.AuthenticationScheme,
+                    BearerFormat = "JWT",
+                    In = ParameterLocation.Header,
+                    Description = "Enter your JWT token. Swagger will add the Bearer prefix."
+                });
+
+                options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+                {
+                    [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+                });
+            });
 
             var app = builder.Build();
 
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
             {
-                //app.MapOpenApi();
                 app.UseSwagger();
                 app.UseSwaggerUI();
             }
@@ -36,7 +61,6 @@ namespace EduHubAPI
             app.UseHttpsRedirection();
 
             app.UseAuthorization();
-
 
             app.MapControllers();
 
