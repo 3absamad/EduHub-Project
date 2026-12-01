@@ -1,5 +1,5 @@
 using EduHub.Application.Abstractions;
-using EduHub.Application.Common.Result;
+using EduHub.Application.Common;
 using EduHub.Application.Dtos.LessonDtos;
 using EduHub.Application.Persistence;
 using EduHub.Application.Services;

@@ -1,6 +1,5 @@
 using System.Linq.Expressions;
 using EduHub.Application.Abstractions;
-using EduHub.Application.Common.Errors;
 using EduHub.Application.Dtos.CourseDtos;
 using EduHub.Application.Dtos.LessonDtos;
 using EduHub.Application.Dtos.SectionDtos;

@@ -1,5 +1,4 @@
-using EduHub.Application.Common.Errors;
-using EduHub.Application.Common.Result;
+using EduHub.Application.Common;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EduHubAPI.Common;
@@ -12,9 +11,7 @@ public static class ResultExtensions
     /// <returns>An HTTP problem response matching the error type.</returns>
     public static IActionResult ToProblem(this Result result)
     {
-        var error = result.Error ?? new Error("Failure", "An unexpected error occurred.", ErrorType.Failure);
-
-        var statusCode = error.Type switch
+        var statusCode = result.Type switch
         {
             ErrorType.Validation => StatusCodes.Status400BadRequest,
             ErrorType.Unauthorized => StatusCodes.Status401Unauthorized,
@@ -29,8 +26,8 @@ public static class ResultExtensions
         var problem = new ProblemDetails
         {
             Status = statusCode,
-            Title = error.Code,
-            Detail = error.Message
+            Title = result.Type?.ToString() ?? "Failure",
+            Detail = string.IsNullOrWhiteSpace(result.Error) ? "An unexpected error occurred." : result.Error
         };
 
         return new ObjectResult(problem) { StatusCode = statusCode };

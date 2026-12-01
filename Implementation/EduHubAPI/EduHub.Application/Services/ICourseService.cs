@@ -1,4 +1,3 @@
-using EduHub.Application.Common.Result;
 using EduHub.Application.Dtos.CourseDtos;
 
 namespace EduHub.Application.Services;

@@ -8,6 +8,7 @@ public class Result
 
     public static Result Success() => new() { IsSuccess = true };
     public static Result Fail(ErrorType type, string error) => new() { Type = type, Error = error };
+    public static Result Fail(Error error) => Fail(error.Type, error.Message);
 }
 
 public class Result<T> : Result
@@ -15,5 +16,5 @@ public class Result<T> : Result
     public T? Value { get; private init; }
     public static Result<T> Success(T value) => new() { IsSuccess = true, Value = value };
     public new static Result<T> Fail(ErrorType type, string error) => new() { Type = type, Error = error };
+    public new static Result<T> Fail(Error error) => Fail(error.Type, error.Message);
 }
-

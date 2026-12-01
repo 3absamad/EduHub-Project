@@ -1,5 +1,3 @@
-using EduHub.Application.Common.Errors;
-
 public static partial class Errors
 {
     /// <summary>Error definitions for course operations.</summary>
