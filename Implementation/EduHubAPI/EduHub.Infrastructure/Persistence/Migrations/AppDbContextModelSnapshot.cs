@@ -976,6 +976,49 @@ namespace EduHub.Infrastructure.Persistence.Migrations
                     b.ToTable("PlatformSettings");
                 });
 
+            modelBuilder.Entity("EduHub.Domain.Entities.UserManagment.RefreshToken", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByIp")
+                        .HasMaxLength(45)
+                        .HasColumnType("nvarchar(45)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RevokedByIp")
+                        .HasMaxLength(45)
+                        .HasColumnType("nvarchar(45)");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "RevokedAt");
+
+                    b.ToTable("RefreshTokens");
+                });
+
             modelBuilder.Entity("EduHub.Domain.Entities.UserManagment.Role", b =>
                 {
                     b.Property<int>("Id")
@@ -1612,6 +1655,17 @@ namespace EduHub.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("EduHub.Domain.Entities.UserManagment.Notification", b =>
+                {
+                    b.HasOne("EduHub.Domain.Entities.UserManagment.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("EduHub.Domain.Entities.UserManagment.RefreshToken", b =>
                 {
                     b.HasOne("EduHub.Domain.Entities.UserManagment.User", "User")
                         .WithMany()

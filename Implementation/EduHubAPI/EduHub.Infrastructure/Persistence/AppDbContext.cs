@@ -1,3 +1,4 @@
+
 using EduHub.Domain.Entities.Assessments;
 using EduHub.Domain.Entities.CourseManagment;
 using EduHub.Domain.Entities.Transactions;
@@ -29,15 +30,16 @@ namespace EduHub.Infrastructure.Persistence
         {
         }
 
-        // ── User Management ──────────────────────────────────────────────────
+        // User Management
         public DbSet<Student> Students => Set<Student>();
         public DbSet<Instructor> Instructors => Set<Instructor>();
         public DbSet<Notification> Notifications => Set<Notification>();
         public DbSet<PlatformSetting> PlatformSettings => Set<PlatformSetting>();
         public DbSet<SupportDocument> SupportDocuments => Set<SupportDocument>();
         public DbSet<AiUsageLog> AiUsageLogs => Set<AiUsageLog>();
+        public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
-        // ── Course Management ────────────────────────────────────────────────
+        // Course Management
         public DbSet<Category> Categories => Set<Category>();
         public DbSet<SubCategory> SubCategories => Set<SubCategory>();
         public DbSet<Course> Courses => Set<Course>();
@@ -52,7 +54,7 @@ namespace EduHub.Infrastructure.Persistence
         public DbSet<Note> Notes => Set<Note>();
         public DbSet<Announcement> Announcements => Set<Announcement>();
 
-        // ── Transactions ─────────────────────────────────────────────────────
+        // Transactions
         public DbSet<Enrollment> Enrollments => Set<Enrollment>();
         public DbSet<Payment> Payments => Set<Payment>();
         public DbSet<Coupon> Coupons => Set<Coupon>();
@@ -62,7 +64,7 @@ namespace EduHub.Infrastructure.Persistence
         public DbSet<DiscussionForum> DiscussionForums => Set<DiscussionForum>();
         public DbSet<ForumPost> ForumPosts => Set<ForumPost>();
 
-        // ── Assessments ──────────────────────────────────────────────────────
+        // Assessments
         public DbSet<Quiz> Quizzes => Set<Quiz>();
         public DbSet<Question> Questions => Set<Question>();
         public DbSet<QuestionOption> QuestionOptions => Set<QuestionOption>();
