@@ -23,34 +23,30 @@ namespace EduHubAPI
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            // Configure Serilog
             builder.Host.UseSerilog((context, configuration) =>
                 configuration.ReadFrom.Configuration(context.Configuration));
 
-            // Configure Database
             var connectionString = builder.Configuration
                 .GetConnectionString("DefaultConnection");
 
             builder.Services.AddDbContext<AppDbContext>(options =>
                 options.UseSqlServer(connectionString));
 
-            // Register Persistence Services
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
-            // Register Current User Service
             builder.Services.AddHttpContextAccessor();
             builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
-            // Register Application Services
             builder.Services.AddScoped<IProgressService, ProgressService>();
             builder.Services.AddScoped<INoteService, NoteService>();
             builder.Services.AddScoped<IBookmarkService, BookmarkService>();
 
-            // Add Controllers
+            // Quiz Service
+            builder.Services.AddScoped<IQuizService, QuizService>();
+
             builder.Services.AddControllers();
             builder.Services.AddEndpointsApiExplorer();
 
-            // Swagger configuration
             builder.Services.AddSwaggerGen(options =>
             {
                 var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
@@ -75,7 +71,6 @@ namespace EduHubAPI
                     });
             });
 
-            // Configure CORS
             var allowedOrigins = builder.Configuration
                 .GetSection("AllowedOrigins")
                 .Get<string[]>() ?? Array.Empty<string>();
@@ -92,7 +87,6 @@ namespace EduHubAPI
 
             var app = builder.Build();
 
-            // HTTP request pipeline
             app.UseSerilogRequestLogging();
 
             if (app.Environment.IsDevelopment())
@@ -102,14 +96,10 @@ namespace EduHubAPI
             }
 
             app.UseHttpsRedirection();
-
             app.UseCors("Frontend");
-
             app.UseAuthorization();
-
             app.MapControllers();
 
-            // Health endpoint
             app.MapGet("/health", () => Results.Ok("Healthy"))
                .WithName("HealthCheck")
                .WithTags("Health");
