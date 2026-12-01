@@ -34,6 +34,9 @@ namespace EduHubAPI
             builder.Services.AddScoped<INotificationService, NotificationService>();
             builder.Services.AddScoped<INotificationQueryService, NotificationQueryService>();
             builder.Services.AddScoped<IAnnouncementService, AnnouncementService>();
+            builder.Services.AddScoped<IAiClient, FakeAiClient>();
+            builder.Services.AddScoped<IAiUsageLimiter, AiUsageLimiter>();
+            builder.Services.AddScoped<IAiSummaryService, AiSummaryService>();
 
             builder.Services.AddControllers(options => options.Filters.Add<ValidationFilter>());
 
