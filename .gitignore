@@ -482,3 +482,6 @@ $RECYCLE.BIN/
 *.swp
 
 *.user
+/Implementation/EduHubAPI/EduHubAPI/Controllers/UsersController.cs
+/.gitignore
+/.gitignore
