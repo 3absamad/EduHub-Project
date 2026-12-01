@@ -1,10 +1,19 @@
+using EduHub.Application;
 using EduHub.Application.Abstractions;
 using EduHub.Infrastructure.Persistence;
 using EduHub.Infrastructure.Services;
+using EduHubAPI.Filters;
+using EduHubAPI.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.OpenApi;
 
 namespace EduHubAPI
 {
+    /// <summary>
+    /// Application entry point.
+    /// </summary>
     public partial class Program
     {
         public static void Main(string[] args)
@@ -14,27 +23,44 @@ namespace EduHubAPI
             builder.Services.AddDbContext<AppDbContext>(options =>
                 options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+            builder.Services
+                .AddApplication()
+                .AddCoursesModule();
+
+            builder.Services.AddHttpContextAccessor();
+            builder.Services.TryAddScoped<ICurrentUserService, CurrentUserService>();
+
+            // Person 5 (Notifications / Announcements)
             builder.Services.AddScoped<INotificationService, NotificationService>();
             builder.Services.AddScoped<INotificationQueryService, NotificationQueryService>();
             builder.Services.AddScoped<IAnnouncementService, AnnouncementService>();
 
-            // Add services to the container.
-
-            builder.Services.AddControllers();
-            // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+            builder.Services.AddControllers(options => options.Filters.Add<ValidationFilter>());
 
             builder.Services.AddEndpointsApiExplorer();
-            
-            //builder.Services.AddOpenApi();
-            
-            builder.Services.AddSwaggerGen();
+            builder.Services.AddSwaggerGen(options =>
+            {
+                options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+                {
+                    Name = "Authorization",
+                    Type = SecuritySchemeType.Http,
+                    Scheme = JwtBearerDefaults.AuthenticationScheme,
+                    BearerFormat = "JWT",
+                    In = ParameterLocation.Header,
+                    Description = "Enter your JWT token. Swagger will add the Bearer prefix."
+                });
+
+                options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+                {
+                    [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+                });
+            });
 
             var app = builder.Build();
 
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
             {
-                //app.MapOpenApi();
                 app.UseSwagger();
                 app.UseSwaggerUI();
             }
@@ -43,11 +69,9 @@ namespace EduHubAPI
 
             app.UseAuthorization();
 
-
             app.MapControllers();
 
             app.Run();
         }
     }
-    public partial class Program { }
 }

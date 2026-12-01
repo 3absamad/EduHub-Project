@@ -36,6 +36,7 @@ namespace EduHub.Infrastructure.Persistence
         public DbSet<PlatformSetting> PlatformSettings => Set<PlatformSetting>();
         public DbSet<SupportDocument> SupportDocuments => Set<SupportDocument>();
         public DbSet<AiUsageLog> AiUsageLogs => Set<AiUsageLog>();
+        public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
         // ── Course Management ────────────────────────────────────────────────
         public DbSet<Category> Categories => Set<Category>();
