@@ -4,6 +4,8 @@ using EduHub.Application.Abstractions;
 using EduHub.Application.Persistence;
 using EduHub.Infrastructure.Persistence;
 using EduHub.Infrastructure.Services;
+using EduHub.Infrastructure.PDF;
+using EduHub.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using Serilog;
@@ -43,6 +45,11 @@ namespace EduHubAPI
 
             // Quiz Service
             builder.Services.AddScoped<IQuizService, QuizService>();
+
+            // Certificate Services
+            builder.Services.AddScoped<IPdfGenerator, QuestPdfGenerator>();
+            builder.Services.AddScoped<ICertificateFileStorage, LocalCertificateFileStorage>();
+            builder.Services.AddScoped<ICertificateService, CertificateService>();
 
             builder.Services.AddControllers();
             builder.Services.AddEndpointsApiExplorer();
