@@ -37,6 +37,8 @@ namespace EduHubAPI
             builder.Services.AddScoped<IAiClient, FakeAiClient>();
             builder.Services.AddScoped<IAiUsageLimiter, AiUsageLimiter>();
             builder.Services.AddScoped<IAiSummaryService, AiSummaryService>();
+            builder.Services.AddScoped<IAiAssistantService, AiAssistantService>();
+            builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 
             builder.Services.AddControllers(options => options.Filters.Add<ValidationFilter>());
 
