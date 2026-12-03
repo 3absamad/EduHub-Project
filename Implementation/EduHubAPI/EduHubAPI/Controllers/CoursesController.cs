@@ -1,3 +1,4 @@
+using EduHub.Application.Common;
 using EduHub.Application.Dtos.CourseDtos;
 using EduHub.Application.Services;
 using EduHub.Domain.Constants;
@@ -7,22 +8,25 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EduHubAPI.Controllers;
 
-/// <summary>Endpoints for creating, retrieving, updating, and deleting courses.</summary>
+/// <summary>Endpoints for creating, searching, retrieving, updating, submitting, and deleting courses.</summary>
 [ApiController]
 [Route("api/courses")]
 [Authorize]
 public sealed class CoursesController(ICourseService courseService) : ControllerBase
 {
-    /// <summary>Gets all published courses ordered by newest first.</summary>
+    /// <summary>Searches, filters, sorts, and paginates published courses.</summary>
+    /// <param name="filter">Search, filter, sorting, and pagination parameters.</param>
     /// <param name="ct">Cancellation token.</param>
-    /// <returns>A list of published courses.</returns>
-    /// <response code="200">Returns all published courses.</response>
+    /// <returns>A paginated list of matching published courses.</returns>
+    /// <response code="200">Returns matching published courses.</response>
+    /// <response code="400">Invalid filter or pagination parameters.</response>
     [HttpGet]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(IReadOnlyList<GetCourseResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAll(CancellationToken ct)
+    [ProducesResponseType(typeof(PagedList<GetCourseResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Search([FromQuery] CourseFilterRequest filter, CancellationToken ct)
     {
-        var result = await courseService.GetAllAsync(ct);
+        var result = await courseService.SearchAsync(filter, ct);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
 
@@ -103,6 +107,30 @@ public sealed class CoursesController(ICourseService courseService) : Controller
     public async Task<IActionResult> Update(int id, [FromBody] UpdateCourseRequest request, CancellationToken ct)
     {
         var result = await courseService.UpdateAsync(id, request, ct);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+
+    /// <summary>Submits a Draft or Rejected course for admin approval after verifying required content.</summary>
+    /// <param name="id">The course identifier.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The updated course in PendingApproval status.</returns>
+    /// <response code="200">Course submitted for approval.</response>
+    /// <response code="400">Course is missing required fields, sections, or lessons.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">You do not own this course.</response>
+    /// <response code="404">Course was not found.</response>
+    /// <response code="409">Course cannot be submitted in its current status.</response>
+    [HttpPost("{id:int}/submit")]
+    [Authorize(Roles = Roles.Instructor)]
+    [ProducesResponseType(typeof(GetCourseResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Submit(int id, CancellationToken ct)
+    {
+        var result = await courseService.SubmitForApprovalAsync(id, ct);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
 

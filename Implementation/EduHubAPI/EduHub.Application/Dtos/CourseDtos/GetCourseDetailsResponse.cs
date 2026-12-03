@@ -20,6 +20,7 @@ namespace EduHub.Application.Dtos.CourseDtos;
 /// <param name="CreatedAt">The UTC timestamp when the course was created.</param>
 /// <param name="PublishedAt">The UTC timestamp when the course was published, if applicable.</param>
 /// <param name="Sections">Ordered sections (modules) and their lessons.</param>
+/// <param name="RejectionReason">The admin rejection reason if the course was rejected.</param>
 public sealed record GetCourseDetailsResponse(
     int Id,
     string Title,
@@ -37,4 +38,5 @@ public sealed record GetCourseDetailsResponse(
     int RatingCount,
     DateTime CreatedAt,
     DateTime? PublishedAt,
-    IReadOnlyList<GetSectionResponse> Sections);
+    IReadOnlyList<GetSectionResponse> Sections,
+    string? RejectionReason = null);

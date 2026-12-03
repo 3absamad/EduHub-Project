@@ -26,7 +26,8 @@ internal static class CourseMappings
         c.Reviews.Any() ? Math.Round(c.Reviews.Average(r => (double)r.RatingValue), 2) : 0,
         c.Reviews.Count,
         c.CreatedAt,
-        c.PublishedAt);
+        c.PublishedAt,
+        c.RejectionReason);
 
     public static readonly Expression<Func<Course, GetCourseDetailsResponse>> ToCourseDetailsResponse = c => new GetCourseDetailsResponse(
         c.Id,
@@ -66,7 +67,8 @@ internal static class CourseMappings
                         l.ContentText,
                         l.TranscriptText))
                     .ToList()))
-            .ToList());
+            .ToList(),
+        c.RejectionReason);
 
     public static readonly Expression<Func<Module, GetSectionResponse>> ToSectionResponse = m => new GetSectionResponse(
         m.Id,

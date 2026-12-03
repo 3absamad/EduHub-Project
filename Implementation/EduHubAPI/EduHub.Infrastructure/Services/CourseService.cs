@@ -15,16 +15,59 @@ namespace EduHub.Infrastructure.Services;
 public sealed class CourseService(IUnitOfWork unitOfWork, ICurrentUserService currentUser) : ICourseService
 {
     /// <inheritdoc />
-    public async Task<Result<IReadOnlyList<GetCourseResponse>>> GetAllAsync(CancellationToken ct = default)
+    public async Task<Result<PagedList<GetCourseResponse>>> SearchAsync(CourseFilterRequest filter, CancellationToken ct = default)
     {
-        var courses = await unitOfWork.Repository<Course>()
+        var query = unitOfWork.Repository<Course>()
             .Query()
-            .Where(c => c.Status == CourseStatus.Published)
-            .OrderByDescending(c => c.CreatedAt)
+            .Where(c => c.Status == CourseStatus.Published);
+
+        if (!string.IsNullOrWhiteSpace(filter.Search))
+        {
+            var term = filter.Search.Trim();
+            query = query.Where(c => c.Title.Contains(term) || c.Description.Contains(term));
+        }
+
+        if (filter.CategoryId.HasValue)
+            query = query.Where(c => c.SubCategory.CategoryId == filter.CategoryId.Value);
+
+        if (filter.SubCategoryId.HasValue)
+            query = query.Where(c => c.SubCategoryId == filter.SubCategoryId.Value);
+
+        if (filter.MinPrice.HasValue)
+            query = query.Where(c => c.Price >= filter.MinPrice.Value);
+
+        if (filter.MaxPrice.HasValue)
+            query = query.Where(c => c.Price <= filter.MaxPrice.Value);
+
+        if (filter.Level.HasValue)
+            query = query.Where(c => c.Level == filter.Level.Value);
+
+        if (filter.MinRating.HasValue && filter.MinRating.Value > 0)
+        {
+            var minRating = filter.MinRating.Value;
+            query = query.Where(c => c.Reviews.Any() && c.Reviews.Average(r => (double)r.RatingValue) >= minRating);
+        }
+
+        query = filter.SortBy?.Trim().ToLowerInvariant() switch
+        {
+            "price_asc" => query.OrderBy(c => c.Price).ThenByDescending(c => c.PublishedAt ?? c.CreatedAt),
+            "price_desc" => query.OrderByDescending(c => c.Price).ThenByDescending(c => c.PublishedAt ?? c.CreatedAt),
+            "rating" => query
+                .OrderByDescending(c => c.Reviews.Any() ? c.Reviews.Average(r => (double)r.RatingValue) : 0)
+                .ThenByDescending(c => c.Reviews.Count),
+            _ => query.OrderByDescending(c => c.PublishedAt ?? c.CreatedAt)
+        };
+
+        var totalCount = await query.CountAsync(ct);
+
+        var items = await query
+            .Skip((filter.Page - 1) * filter.PageSize)
+            .Take(filter.PageSize)
             .Select(CourseMappings.ToCourseResponse)
             .ToListAsync(ct);
 
-        return Result<IReadOnlyList<GetCourseResponse>>.Success(courses);
+        return Result<PagedList<GetCourseResponse>>.Success(
+            new PagedList<GetCourseResponse>(items, filter.Page, filter.PageSize, totalCount));
     }
 
     /// <inheritdoc />
@@ -133,6 +176,60 @@ public sealed class CourseService(IUnitOfWork unitOfWork, ICurrentUserService cu
             .FirstAsync(ct);
 
         return Result<GetCourseResponse>.Success(updated);
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<GetCourseResponse>> SubmitForApprovalAsync(int id, CancellationToken ct = default)
+    {
+        var courseRepo = unitOfWork.Repository<Course>();
+        var course = await courseRepo.GetByIdAsync(id, ct);
+        if (course is null)
+            return Result<GetCourseResponse>.Fail(Errors.Course.NotFound);
+
+        if (CourseAccessHelper.CheckOwnership(course.InstructorId, currentUser) is { } authError)
+            return Result<GetCourseResponse>.Fail(authError);
+
+        if (course.Status is not (CourseStatus.Draft or CourseStatus.Rejected))
+            return Result<GetCourseResponse>.Fail(Errors.Course.InvalidStatusTransition);
+
+        var missing = new List<string>();
+        if (string.IsNullOrWhiteSpace(course.Description))
+            missing.Add("Course description");
+        if (string.IsNullOrWhiteSpace(course.ThumbnailUrl))
+            missing.Add("Thumbnail URL");
+        if (course.Price < 0)
+            missing.Add("Valid non-negative price");
+
+        var sectionCount = await unitOfWork.Repository<Module>()
+            .Query()
+            .CountAsync(m => m.CourseId == id, ct);
+
+        if (sectionCount == 0)
+            missing.Add("At least one section");
+
+        var lessonCount = await unitOfWork.Repository<Lesson>()
+            .Query()
+            .CountAsync(l => l.Module.CourseId == id, ct);
+
+        if (lessonCount == 0)
+            missing.Add("At least one lesson");
+
+        if (missing.Count > 0)
+            return Result<GetCourseResponse>.Fail(Errors.Course.NotReadyForSubmission(missing));
+
+        course.Status = CourseStatus.PendingApproval;
+        course.RejectionReason = null;
+
+        courseRepo.Update(course);
+        await unitOfWork.SaveChangesAsync(ct);
+
+        var submitted = await courseRepo
+            .Query()
+            .Where(c => c.Id == id)
+            .Select(CourseMappings.ToCourseResponse)
+            .FirstAsync(ct);
+
+        return Result<GetCourseResponse>.Success(submitted);
     }
 
     /// <inheritdoc />
