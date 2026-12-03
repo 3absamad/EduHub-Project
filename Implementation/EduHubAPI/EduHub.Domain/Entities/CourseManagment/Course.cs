@@ -21,8 +21,9 @@ namespace EduHub.Domain.Entities.CourseManagment
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? PublishedAt { get; set; }
 
-        public int? ReviewedByAdminId { get; set; }      
-        public DateTime? ReviewedAt { get; set; } 
+        public int? ReviewedByAdminId { get; set; }
+        public DateTime? ReviewedAt { get; set; }
+        public string? RejectionReason { get; set; }
 
         public Instructor Instructor { get; set; } = null!;
         public SubCategory SubCategory { get; set; } = null!;

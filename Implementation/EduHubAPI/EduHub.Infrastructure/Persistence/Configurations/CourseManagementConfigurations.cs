@@ -36,6 +36,7 @@ namespace EduHub.Infrastructure.Persistence.Configurations
             builder.HasKey(c => c.Id);
             builder.Property(c => c.Title).HasMaxLength(200).IsRequired();
             builder.Property(c => c.ThumbnailUrl).HasMaxLength(1000);
+            builder.Property(c => c.RejectionReason).HasMaxLength(1000);
             builder.Property(c => c.Price).HasPrecision(10, 2);
             builder.Property(c => c.Level).HasConversion<string>().HasMaxLength(30);
             builder.Property(c => c.Status).HasConversion<string>().HasMaxLength(30);

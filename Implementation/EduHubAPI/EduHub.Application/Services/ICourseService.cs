@@ -2,11 +2,11 @@ using EduHub.Application.Dtos.CourseDtos;
 
 namespace EduHub.Application.Services;
 
-/// <summary>Manages course creation, retrieval, updates, and deletion.</summary>
+/// <summary>Manages course creation, search, retrieval, updates, submission, and deletion.</summary>
 public interface ICourseService
 {
-    /// <summary>Retrieves all published courses ordered by newest first.</summary>
-    Task<Result<IReadOnlyList<GetCourseResponse>>> GetAllAsync(CancellationToken ct = default);
+    /// <summary>Searches, filters, sorts, and paginates published courses.</summary>
+    Task<Result<PagedList<GetCourseResponse>>> SearchAsync(CourseFilterRequest filter, CancellationToken ct = default);
 
     /// <summary>Retrieves course details including ordered sections and lessons.</summary>
     Task<Result<GetCourseDetailsResponse>> GetByIdAsync(int id, CancellationToken ct = default);
@@ -19,6 +19,9 @@ public interface ICourseService
 
     /// <summary>Updates an existing course after verifying ownership.</summary>
     Task<Result<GetCourseResponse>> UpdateAsync(int id, UpdateCourseRequest request, CancellationToken ct = default);
+
+    /// <summary>Validates course completeness and submits it for admin approval.</summary>
+    Task<Result<GetCourseResponse>> SubmitForApprovalAsync(int id, CancellationToken ct = default);
 
     /// <summary>Deletes a course without enrollments after verifying ownership.</summary>
     Task<Result> DeleteAsync(int id, CancellationToken ct = default);
