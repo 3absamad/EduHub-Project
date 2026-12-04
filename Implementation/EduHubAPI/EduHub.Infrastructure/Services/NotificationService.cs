@@ -1,23 +1,12 @@
-﻿using EduHub.Application.Abstractions;
+using EduHub.Application.Abstractions;
+using EduHub.Application.Persistence;
 using EduHub.Domain.Entities.UserManagment;
-using EduHub.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
 
 namespace EduHub.Infrastructure.Services;
 
-/// <summary>
-/// Default implementation of <see cref="INotificationService"/> that persists
-/// notifications to the database via <see cref="AppDbContext"/>.
-/// </summary>
-public class NotificationService : INotificationService
+/// <summary>Unit-of-Work backed implementation of <see cref="INotificationService"/>.</summary>
+public sealed class NotificationService(IUnitOfWork unitOfWork) : INotificationService
 {
-    private readonly AppDbContext _db;
-
-    public NotificationService(AppDbContext db)
-    {
-        _db = db;
-    }
-
     /// <inheritdoc />
     public async Task NotifyAsync(int userId, string title, string message, string? link = null, CancellationToken ct = default)
     {
@@ -27,10 +16,12 @@ public class NotificationService : INotificationService
             Title = title,
             Message = message,
             Link = link,
+            Type = "General",
+            IsRead = false,
             CreatedAt = DateTime.UtcNow
         };
 
-        _db.Notifications.Add(notification);
-        await _db.SaveChangesAsync(ct);
+        await unitOfWork.Repository<Notification>().AddAsync(notification, ct);
+        await unitOfWork.SaveChangesAsync(ct);
     }
 }

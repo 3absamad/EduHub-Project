@@ -14,6 +14,12 @@ public static partial class Errors
 
         public static readonly Error CannotDeleteWithEnrollments =
             new("Course.CannotDeleteWithEnrollments", "Cannot delete a course that already has student enrollments.", ErrorType.Conflict);
+
+        public static readonly Error InvalidStatusTransition =
+            new("Course.InvalidStatusTransition", "This action is not allowed in the course's current status.", ErrorType.Conflict);
+
+        public static Error NotReadyForSubmission(IReadOnlyList<string> missingItems) =>
+            new("Course.NotReadyForSubmission", $"Course cannot be submitted for approval. Missing: {string.Join("; ", missingItems)}.", ErrorType.Validation);
     }
 
     /// <summary>Error definitions for course section (module) operations.</summary>

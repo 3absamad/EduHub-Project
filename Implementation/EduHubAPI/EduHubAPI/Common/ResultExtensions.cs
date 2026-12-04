@@ -11,10 +11,7 @@ public static class ResultExtensions
     /// <returns>An HTTP problem response matching the error type.</returns>
     public static IActionResult ToProblem(this Result result)
     {
-        var errorType = result.Type ?? ErrorType.Failure;
-        var message = string.IsNullOrEmpty(result.Error) ? "An unexpected error occurred." : result.Error;
-
-        var statusCode = errorType switch
+        var statusCode = result.Type switch
         {
             ErrorType.Validation => StatusCodes.Status400BadRequest,
             ErrorType.Unauthorized => StatusCodes.Status401Unauthorized,
@@ -29,8 +26,8 @@ public static class ResultExtensions
         var problem = new ProblemDetails
         {
             Status = statusCode,
-            Title = errorType.ToString(),
-            Detail = message
+            Title = result.Type?.ToString() ?? "Failure",
+            Detail = string.IsNullOrWhiteSpace(result.Error) ? "An unexpected error occurred." : result.Error
         };
 
         return new ObjectResult(problem) { StatusCode = statusCode };

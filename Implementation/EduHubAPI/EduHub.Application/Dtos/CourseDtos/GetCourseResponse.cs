@@ -17,6 +17,7 @@ namespace EduHub.Application.Dtos.CourseDtos;
 /// <param name="RatingCount">The total number of reviews.</param>
 /// <param name="CreatedAt">The UTC timestamp when the course was created.</param>
 /// <param name="PublishedAt">The UTC timestamp when the course was published, if applicable.</param>
+/// <param name="RejectionReason">The admin rejection reason if the course was rejected.</param>
 public sealed record GetCourseResponse(
     int Id,
     string Title,
@@ -33,4 +34,5 @@ public sealed record GetCourseResponse(
     double AverageRating,
     int RatingCount,
     DateTime CreatedAt,
-    DateTime? PublishedAt);
+    DateTime? PublishedAt,
+    string? RejectionReason = null);
