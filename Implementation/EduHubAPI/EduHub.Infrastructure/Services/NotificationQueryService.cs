@@ -54,8 +54,15 @@ public class NotificationQueryService : INotificationQueryService
     /// <inheritdoc />
     public async Task MarkAllAsReadAsync(int userId, CancellationToken ct = default)
     {
-        await _db.Notifications
+        // Loaded into memory (instead of ExecuteUpdateAsync) so this also works
+        // against the in-memory provider used by unit tests, not just SQL Server.
+        var unread = await _db.Notifications
             .Where(n => n.UserId == userId && !n.IsRead)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(n => n.IsRead, true), ct);
+            .ToListAsync(ct);
+
+        foreach (var notification in unread)
+            notification.IsRead = true;
+
+        await _db.SaveChangesAsync(ct);
     }
 }

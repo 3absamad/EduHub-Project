@@ -95,11 +95,15 @@ public class AnalyticsService : IAnalyticsService
 
         var totalRevenue = await paymentsQuery.SumAsync(p => (decimal?)p.Amount, ct) ?? 0;
 
-        var trend = await paymentsQuery
+        // Loaded into memory before grouping so this also works against the in-memory
+        // provider used by unit tests, not just SQL Server.
+        var paidPayments = await paymentsQuery.ToListAsync(ct);
+
+        var trend = paidPayments
             .GroupBy(p => new { p.PaymentDate.Year, p.PaymentDate.Month })
             .Select(g => new MonthlyRevenuePointDto(g.Key.Year, g.Key.Month, g.Sum(p => p.Amount)))
             .OrderBy(p => p.Year).ThenBy(p => p.Month)
-            .ToListAsync(ct);
+            .ToList();
 
         var dto = new AdminAnalyticsDto(
             totalStudents + totalInstructors, totalStudents, totalInstructors,
