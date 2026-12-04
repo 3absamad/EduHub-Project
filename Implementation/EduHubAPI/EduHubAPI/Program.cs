@@ -11,7 +11,9 @@ using Microsoft.OpenApi;
 
 namespace EduHubAPI
 {
-    /// <summary>Application entry point.</summary>
+    /// <summary>
+    /// Application entry point.
+    /// </summary>
     public partial class Program
     {
         public static void Main(string[] args)
@@ -27,6 +29,16 @@ namespace EduHubAPI
 
             builder.Services.AddHttpContextAccessor();
             builder.Services.TryAddScoped<ICurrentUserService, CurrentUserService>();
+
+            // Person 5 (Notifications / Announcements)
+            builder.Services.AddScoped<INotificationService, NotificationService>();
+            builder.Services.AddScoped<INotificationQueryService, NotificationQueryService>();
+            builder.Services.AddScoped<IAnnouncementService, AnnouncementService>();
+            builder.Services.AddScoped<IAiClient, FakeAiClient>();
+            builder.Services.AddScoped<IAiUsageLimiter, AiUsageLimiter>();
+            builder.Services.AddScoped<IAiSummaryService, AiSummaryService>();
+            builder.Services.AddScoped<IAiAssistantService, AiAssistantService>();
+            builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 
             builder.Services.AddControllers(options => options.Filters.Add<ValidationFilter>());
 
