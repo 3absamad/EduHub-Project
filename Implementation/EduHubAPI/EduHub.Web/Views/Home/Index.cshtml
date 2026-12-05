@@ -1,8 +1,39 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Home";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="hero mt-2">
+    <h1>Learn something new,<br />one lesson at a time.</h1>
+    <p>Browse courses from expert instructors, follow your progress and earn certificates when you finish.</p>
+    <div class="d-flex gap-2 justify-content-center flex-wrap">
+        <a class="btn btn-light btn-lg px-4" asp-controller="Courses" asp-action="Index">Browse courses</a>
+        @if (User.Identity?.IsAuthenticated != true)
+        {
+            <a class="btn btn-outline-light btn-lg px-4" asp-controller="Account" asp-action="Register">Create free account</a>
+        }
+    </div>
+</section>
+
+<section class="row g-3 mt-3 mb-4">
+    <div class="col-md-4">
+        <div class="feature">
+            <div class="icon">🎓</div>
+            <h5 class="fw-bold">Learn at your pace</h5>
+            <p class="text-muted mb-0">Structured sections and lessons you can pick up any time.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="feature">
+            <div class="icon">🧑‍🏫</div>
+            <h5 class="fw-bold">Teach what you know</h5>
+            <p class="text-muted mb-0">Sign up as an instructor and publish your own courses.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="feature">
+            <div class="icon">🏆</div>
+            <h5 class="fw-bold">Earn certificates</h5>
+            <p class="text-muted mb-0">Complete a course and get a certificate to show for it.</p>
+        </div>
+    </div>
+</section>
