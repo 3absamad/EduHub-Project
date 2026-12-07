@@ -17,27 +17,40 @@ public class NotificationsEndpointTests : IClassFixture<CustomWebAppFactory>
         _factory = factory;
     }
 
+    /// <summary>
+    /// Creates a brand-new user with a unique id/email and returns its id, avoiding
+    /// collisions with any users the app's startup seeders may have already inserted.
+    /// </summary>
+    private static async Task<int> CreateUserAsync(AppDbContext db)
+    {
+        var unique = Guid.NewGuid().ToString("N")[..8];
+        var user = new User { UserName = $"user_{unique}", Email = $"{unique}@test.com", FirstName = "User", LastName = unique };
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        return user.Id;
+    }
+
     [Fact]
     public async Task GetMine_ReturnsOnlyTheRequestedUsersNotifications()
     {
-        // Arrange: seed the two users and their notifications (Notification.UserId has a
-        // foreign key to AspNetUsers, so the users must exist first).
+        // Arrange: create two fresh users (ids assigned by the database) and their notifications.
+        int userAId, userBId;
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            db.Users.AddRange(
-                new User { Id = 1, UserName = "user1", Email = "user1@test.com", FirstName = "User", LastName = "One" },
-                new User { Id = 2, UserName = "user2", Email = "user2@test.com", FirstName = "User", LastName = "Two" });
+            userAId = await CreateUserAsync(db);
+            userBId = await CreateUserAsync(db);
+
             db.Notifications.AddRange(
-                new Notification { UserId = 1, Title = "Mine", Message = "msg", Type = "General", IsRead = false, CreatedAt = DateTime.UtcNow },
-                new Notification { UserId = 2, Title = "NotMine", Message = "msg", Type = "General", IsRead = false, CreatedAt = DateTime.UtcNow });
+                new Notification { UserId = userAId, Title = "Mine", Message = "msg", Type = "General", IsRead = false, CreatedAt = DateTime.UtcNow },
+                new Notification { UserId = userBId, Title = "NotMine", Message = "msg", Type = "General", IsRead = false, CreatedAt = DateTime.UtcNow });
             await db.SaveChangesAsync();
         }
 
         var client = _factory.CreateClient();
 
         // Act
-        var response = await client.GetAsync("/api/notifications?userId=1");
+        var response = await client.GetAsync($"/api/notifications?userId={userAId}");
         var notifications = await response.Content.ReadFromJsonAsync<List<NotificationDto>>();
 
         // Assert
@@ -49,12 +62,14 @@ public class NotificationsEndpointTests : IClassFixture<CustomWebAppFactory>
     [Fact]
     public async Task MarkAsRead_ThenGetMine_ReflectsAsRead()
     {
+        int userId;
         int notificationId;
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            db.Users.Add(new User { Id = 5, UserName = "user5", Email = "user5@test.com", FirstName = "User", LastName = "Five" });
-            var notification = new Notification { UserId = 5, Title = "A", Message = "msg", Type = "General", IsRead = false, CreatedAt = DateTime.UtcNow };
+            userId = await CreateUserAsync(db);
+
+            var notification = new Notification { UserId = userId, Title = "A", Message = "msg", Type = "General", IsRead = false, CreatedAt = DateTime.UtcNow };
             db.Notifications.Add(notification);
             await db.SaveChangesAsync();
             notificationId = notification.Id;
@@ -63,8 +78,8 @@ public class NotificationsEndpointTests : IClassFixture<CustomWebAppFactory>
         var client = _factory.CreateClient();
 
         // Act
-        var markResponse = await client.PostAsync($"/api/notifications/{notificationId}/read?userId=5", content: null);
-        var getResponse = await client.GetAsync("/api/notifications?userId=5");
+        var markResponse = await client.PostAsync($"/api/notifications/{notificationId}/read?userId={userId}", content: null);
+        var getResponse = await client.GetAsync($"/api/notifications?userId={userId}");
         var notifications = await getResponse.Content.ReadFromJsonAsync<List<NotificationDto>>();
 
         // Assert
