@@ -15,11 +15,12 @@ using QuestPDF.Infrastructure;
 
 namespace EduHub.Infrastructure.Services;
 
-public sealed class CertificateService(IUnitOfWork unitOfWork, ICurrentUserService currentUser, IWebHostEnvironment environment) : ICertificateService
+public sealed class CertificateService(IUnitOfWork unitOfWork, ICurrentUserService currentUser, IWebHostEnvironment environment, IEnrollmentAccess enrollmentAccess) : ICertificateService
 {
     public async Task<Result<CertificateResponse>> EvaluateCompletionAsync(int courseId, CancellationToken ct = default)
     {
         if (!currentUser.UserId.HasValue) return Result<CertificateResponse>.Fail(ErrorType.Unauthorized, "Authentication is required.");
+        if (!await enrollmentAccess.IsEnrolledStudentAsync(currentUser.UserId.Value, courseId, ct)) return Result<CertificateResponse>.Fail(ErrorType.Forbidden, "You must be enrolled in this course.");
         var enrollment = await unitOfWork.Repository<Enrollment>().Query().Include(e => e.Course).Include(e => e.Student).ThenInclude(s => s.User)
             .FirstOrDefaultAsync(e => e.CourseId == courseId && e.StudentId == currentUser.UserId.Value, ct);
         if (enrollment is null) return Result<CertificateResponse>.Fail(ErrorType.Forbidden, "You must be enrolled in this course.");

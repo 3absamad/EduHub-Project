@@ -1,5 +1,7 @@
 ﻿using EduHub.Domain.Constants;
+using EduHub.Domain.Entities.Transactions;
 using EduHub.Domain.Entities.UserManagment;
+using EduHub.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -36,6 +38,35 @@ public sealed class DbSeeder(IServiceScopeFactory scopes, IConfiguration config)
         if (!created.Succeeded)
             throw new InvalidOperationException("Admin seed failed: " + string.Join("; ", created.Errors.Select(e => e.Description)));
         await users.AddToRoleAsync(admin, Roles.Admin);
+
+        await SeedDemoCouponsAsync(db, ct);
+    }
+
+    private static async Task SeedDemoCouponsAsync(AppDbContext db, CancellationToken ct)
+    {
+        if (!await db.Coupons.AnyAsync(c => c.Code == "WELCOME10", ct))
+        {
+            db.Coupons.Add(new Coupon
+            {
+                Code = "WELCOME10",
+                DiscountType = DiscountType.Percentage,
+                Value = 10m,
+                IsActive = true
+            });
+        }
+
+        if (!await db.Coupons.AnyAsync(c => c.Code == "FIXED50", ct))
+        {
+            db.Coupons.Add(new Coupon
+            {
+                Code = "FIXED50",
+                DiscountType = DiscountType.FixedAmount,
+                Value = 50m,
+                IsActive = true
+            });
+        }
+
+        await db.SaveChangesAsync(ct);
     }
 
     public Task StopAsync(CancellationToken ct) => Task.CompletedTask;

@@ -28,9 +28,13 @@ public class MilestoneTests
         var unitOfWork = new UnitOfWork(db);
         var currentUser = new Mock<ICurrentUserService>();
         currentUser.Setup(c => c.UserId).Returns(studentId);
+
+        var enrollmentAccess = new Mock<IEnrollmentAccess>();
+        enrollmentAccess.Setup(e => e.IsEnrolledStudentAsync(studentId, 1, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
         var notifications = new Mock<INotificationService>();
 
-        var sut = new LearningService(unitOfWork, currentUser.Object, notifications.Object);
+        var sut = new LearningService(unitOfWork, currentUser.Object, enrollmentAccess.Object, notifications.Object);
         return (sut, notifications, db);
     }
 
