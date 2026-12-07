@@ -9,13 +9,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EduHub.Infrastructure.Services;
 
-public sealed class LearningService(IUnitOfWork unitOfWork, ICurrentUserService currentUser) : ILearningService
+public sealed class LearningService(IUnitOfWork unitOfWork, ICurrentUserService currentUser, IEnrollmentAccess enrollmentAccess) : ILearningService
 {
     private int? StudentId => currentUser.UserId;
 
     private async Task<bool> IsEnrolledAsync(int courseId, CancellationToken ct) =>
-        StudentId.HasValue && await unitOfWork.Repository<Enrollment>().Query()
-            .AnyAsync(e => e.StudentId == StudentId.Value && e.CourseId == courseId, ct);
+        StudentId.HasValue && await enrollmentAccess.IsEnrolledStudentAsync(StudentId.Value, courseId, ct);
 
     public async Task<Result<CourseProgressResponse>> GetCourseProgressAsync(int courseId, CancellationToken ct = default)
     {

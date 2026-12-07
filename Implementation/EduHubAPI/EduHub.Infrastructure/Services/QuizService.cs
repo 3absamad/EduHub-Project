@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EduHub.Infrastructure.Services;
 
-public sealed class QuizService(IUnitOfWork unitOfWork, ICurrentUserService currentUser) : IQuizService
+public sealed class QuizService(IUnitOfWork unitOfWork, ICurrentUserService currentUser, IEnrollmentAccess enrollmentAccess) : IQuizService
 {
     private int? UserId => currentUser.UserId;
 
@@ -63,7 +63,7 @@ public sealed class QuizService(IUnitOfWork unitOfWork, ICurrentUserService curr
         var quiz = await unitOfWork.Repository<Quiz>().Query().Include(q => q.Questions).ThenInclude(q => q.Options).FirstOrDefaultAsync(q => q.Id == id && q.IsPublished, ct);
         if (quiz is null) return Result<QuizResponse>.Fail(ErrorType.NotFound, "Published quiz not found.");
         var courseId = await unitOfWork.Repository<Lesson>().Query().Where(l => l.Id == quiz.LessonId).Select(l => l.Module.CourseId).FirstAsync(ct);
-        if (!await unitOfWork.Repository<Enrollment>().Query().AnyAsync(e => e.StudentId == UserId && e.CourseId == courseId, ct)) return Result<QuizResponse>.Fail(ErrorType.Forbidden, "You must be enrolled in this course.");
+        if (!await enrollmentAccess.IsEnrolledStudentAsync(UserId.Value, courseId, ct)) return Result<QuizResponse>.Fail(ErrorType.Forbidden, "You must be enrolled in this course.");
         return Result<QuizResponse>.Success(ToResponse(quiz, false));
     }
 
