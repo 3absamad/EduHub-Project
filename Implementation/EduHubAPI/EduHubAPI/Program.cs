@@ -1,13 +1,25 @@
 
 using System.Reflection;
+using System.Text;
+
 using EduHub.Application.Abstractions;
+using EduHub.Application.Auth;
 using EduHub.Application.Persistence;
+
+using EduHub.Domain.Entities.UserManagment;
+
+using EduHub.Infrastructure.Auth;
 using EduHub.Infrastructure.Persistence;
 using EduHub.Infrastructure.Services;
 using EduHub.Infrastructure.PDF;
 using EduHub.Infrastructure.Storage;
+
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+
 using Serilog;
 
 namespace EduHubAPI
@@ -28,6 +40,7 @@ namespace EduHubAPI
             builder.Host.UseSerilog((context, configuration) =>
                 configuration.ReadFrom.Configuration(context.Configuration));
 
+            // Database
             var connectionString = builder.Configuration
                 .GetConnectionString("DefaultConnection");
 
@@ -36,9 +49,60 @@ namespace EduHubAPI
 
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
+            // ASP.NET Core Identity
+            builder.Services
+                .AddIdentity<User, Role>()
+                .AddEntityFrameworkStores<AppDbContext>()
+                .AddDefaultTokenProviders();
+
+            // Current User
             builder.Services.AddHttpContextAccessor();
             builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
+            // JWT Configuration
+            builder.Services.Configure<JwtOptions>(
+                builder.Configuration.GetSection("Jwt"));
+
+            // Authentication Services
+            builder.Services.AddScoped<ITokenService, TokenService>();
+            builder.Services.AddScoped<IAuthService, AuthService>();
+
+            var jwtOptions = builder.Configuration
+                .GetSection("Jwt")
+                .Get<JwtOptions>()
+                ?? throw new InvalidOperationException(
+                    "JWT configuration is missing.");
+
+            if (string.IsNullOrWhiteSpace(jwtOptions.Key))
+            {
+                throw new InvalidOperationException(
+                    "JWT Key is not configured.");
+            }
+
+            // JWT Authentication
+            builder.Services
+                .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+                .AddJwtBearer(options =>
+                {
+                    options.TokenValidationParameters =
+                        new TokenValidationParameters
+                        {
+                            ValidateIssuer = true,
+                            ValidIssuer = jwtOptions.Issuer,
+
+                            ValidateAudience = true,
+                            ValidAudience = jwtOptions.Audience,
+
+                            ValidateIssuerSigningKey = true,
+                            IssuerSigningKey = new SymmetricSecurityKey(
+                                Encoding.UTF8.GetBytes(jwtOptions.Key)),
+
+                            ValidateLifetime = true,
+                            ClockSkew = TimeSpan.FromMinutes(1)
+                        };
+                });
+
+            // Progress, Notes and Bookmarks
             builder.Services.AddScoped<IProgressService, ProgressService>();
             builder.Services.AddScoped<INoteService, NoteService>();
             builder.Services.AddScoped<IBookmarkService, BookmarkService>();
@@ -51,33 +115,45 @@ namespace EduHubAPI
             builder.Services.AddScoped<ICertificateFileStorage, LocalCertificateFileStorage>();
             builder.Services.AddScoped<ICertificateService, CertificateService>();
 
+            // Category Service
+            builder.Services.AddScoped<ICategoryService, CategoryService>();
+
+            // Controllers
             builder.Services.AddControllers();
             builder.Services.AddEndpointsApiExplorer();
 
+            // Swagger
             builder.Services.AddSwaggerGen(options =>
             {
-                var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
-                var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+                var xmlFile =
+                    $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
+
+                var xmlPath = Path.Combine(
+                    AppContext.BaseDirectory,
+                    xmlFile);
 
                 options.IncludeXmlComments(xmlPath);
 
-                options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-                {
-                    Name = "Authorization",
-                    Type = SecuritySchemeType.Http,
-                    Scheme = "bearer",
-                    BearerFormat = "JWT",
-                    In = ParameterLocation.Header,
-                    Description = "Enter your JWT token."
-                });
+                options.AddSecurityDefinition("Bearer",
+                    new OpenApiSecurityScheme
+                    {
+                        Name = "Authorization",
+                        Type = SecuritySchemeType.Http,
+                        Scheme = "bearer",
+                        BearerFormat = "JWT",
+                        In = ParameterLocation.Header,
+                        Description = "Enter your JWT token."
+                    });
 
                 options.AddSecurityRequirement(document =>
                     new OpenApiSecurityRequirement
                     {
-                        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+                        [new OpenApiSecuritySchemeReference(
+                            "Bearer", document)] = []
                     });
             });
 
+            // CORS
             var allowedOrigins = builder.Configuration
                 .GetSection("AllowedOrigins")
                 .Get<string[]>() ?? Array.Empty<string>();
@@ -104,7 +180,11 @@ namespace EduHubAPI
 
             app.UseHttpsRedirection();
             app.UseCors("Frontend");
+
+            // Authentication and Authorization
+            app.UseAuthentication();
             app.UseAuthorization();
+
             app.MapControllers();
 
             app.MapGet("/health", () => Results.Ok("Healthy"))
