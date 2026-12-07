@@ -28,9 +28,10 @@ namespace EduHubAPI
                 .AddCoursesModule()
                 .AddLearningModule()
                 .AddAuthModule()
+                .AddAiModule()
                 .AddRateLimiting();
             DbSeeder.Register(builder.Services);
-
+            AiDevSeeder.Register(builder.Services);
 
             builder.Services.AddHttpContextAccessor();
             builder.Services.TryAddScoped<ICurrentUserService, CurrentUserService>();

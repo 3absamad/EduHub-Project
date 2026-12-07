@@ -15,7 +15,7 @@ public sealed record ApiResult<T>(int Status, T? Data, string? Error)
     public bool Ok => Status is >= 200 and < 300;
 }
 
-public sealed class ApiClient(HttpClient http, IHttpContextAccessor accessor)
+public sealed partial class ApiClient(HttpClient http, IHttpContextAccessor accessor)
 {
     public Task<ApiResult<AuthResponse>> LoginAsync(string email, string password) =>
         Send<AuthResponse>(HttpMethod.Post, "api/auth/login", new { email, password });
