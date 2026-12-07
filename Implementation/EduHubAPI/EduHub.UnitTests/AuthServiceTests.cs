@@ -19,6 +19,7 @@ public sealed class AuthServiceTests : IDisposable
     private readonly SqliteConnection _conn = new("DataSource=:memory:");
     private readonly AppDbContext _db;
     private readonly Mock<UserManager<User>> _users;
+    private readonly Mock<SignInManager<User>> _signInManager;
     private readonly AuthService _sut;
 
     public AuthServiceTests()
@@ -31,10 +32,15 @@ public sealed class AuthServiceTests : IDisposable
             null!, null!, null!, null!, null!, null!, null!, null!);
         _users.Setup(u => u.GetRolesAsync(It.IsAny<User>())).ReturnsAsync(new List<string> { "Student" });
 
+        _signInManager = new Mock<SignInManager<User>>(_users.Object,
+            new Mock<Microsoft.AspNetCore.Http.IHttpContextAccessor>().Object,
+            new Mock<IUserClaimsPrincipalFactory<User>>().Object,
+            null!, null!, null!, null!);
+
         var tokens = new Mock<ITokenService>();
         tokens.Setup(t => t.CreateToken(It.IsAny<User>(), It.IsAny<IList<string>>())).Returns("access");
 
-        _sut = new AuthService(_users.Object, _db, tokens.Object,
+        _sut = new AuthService(_users.Object, _signInManager.Object, _db, tokens.Object,
             Options.Create(new JwtOptions { ExpiryMinutes = 30, RefreshTokenDays = 15 }),
             NullLogger<AuthService>.Instance);
     }
@@ -69,12 +75,26 @@ public sealed class AuthServiceTests : IDisposable
     {
         var u = await AddUser();
         _users.Setup(m => m.FindByEmailAsync(u.Email!)).ReturnsAsync(u);
-        _users.Setup(m => m.CheckPasswordAsync(u, "bad")).ReturnsAsync(false);
+        _signInManager.Setup(m => m.CheckPasswordSignInAsync(u, "bad", true))
+            .ReturnsAsync(SignInResult.Failed);
+        _users.Setup(m => m.IsLockedOutAsync(u)).ReturnsAsync(false);
 
         var r = await _sut.LoginAsync(new LoginRequest { Email = u.Email!, Password = "bad" }, default);
 
         r.IsSuccess.Should().BeFalse();
         r.Type.Should().Be(ErrorType.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Login_with_unknown_email_returns_same_message_as_wrong_password()
+    {
+        _users.Setup(m => m.FindByEmailAsync("missing@test.com")).ReturnsAsync((User?)null);
+
+        var r = await _sut.LoginAsync(new LoginRequest { Email = "missing@test.com", Password = "whatever" }, default);
+
+        r.IsSuccess.Should().BeFalse();
+        r.Type.Should().Be(ErrorType.Unauthorized);
+        r.Error.Should().Be("Invalid email or password");
     }
 
     [Fact]

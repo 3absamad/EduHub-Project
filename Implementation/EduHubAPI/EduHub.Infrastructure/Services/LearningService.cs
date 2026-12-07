@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EduHub.Infrastructure.Services;
 
-public sealed class LearningService(IUnitOfWork unitOfWork, ICurrentUserService currentUser, IEnrollmentAccess enrollmentAccess) : ILearningService
+public sealed class LearningService(IUnitOfWork unitOfWork, ICurrentUserService currentUser, IEnrollmentAccess enrollmentAccess, INotificationService notifications) : ILearningService
 {
     private int? StudentId => currentUser.UserId;
 
@@ -36,8 +36,50 @@ public sealed class LearningService(IUnitOfWork unitOfWork, ICurrentUserService 
         if (lesson is null) return Result.Fail(ErrorType.NotFound, "Lesson not found.");
         if (!await IsEnrolledAsync(lesson.CourseId, ct)) return Result.Fail(ErrorType.Forbidden, "You must be enrolled in this course.");
         var exists = await unitOfWork.Repository<LessonProgress>().Query().AnyAsync(p => p.StudentId == StudentId && p.LessonId == lessonId, ct);
-        if (!exists) { await unitOfWork.Repository<LessonProgress>().AddAsync(new LessonProgress { StudentId = StudentId.Value, LessonId = lessonId, CompletedAt = DateTime.UtcNow }, ct); await unitOfWork.SaveChangesAsync(ct); }
+        if (!exists)
+        {
+            await unitOfWork.Repository<LessonProgress>().AddAsync(new LessonProgress { StudentId = StudentId.Value, LessonId = lessonId, CompletedAt = DateTime.UtcNow }, ct);
+            await unitOfWork.SaveChangesAsync(ct);
+            await NotifyProgressMilestonesAsync(lesson.CourseId, ct);
+        }
         return Result.Success();
+    }
+
+    /// <summary>
+    /// Recomputes the student's progress for the course and sends a one-time notification
+    /// the first time progress reaches 50%, and again the first time it reaches 100%.
+    /// </summary>
+    private async Task NotifyProgressMilestonesAsync(int courseId, CancellationToken ct)
+    {
+        var enrollment = await unitOfWork.Repository<Enrollment>().Query()
+            .FirstOrDefaultAsync(e => e.StudentId == StudentId && e.CourseId == courseId, ct);
+        if (enrollment is null) return;
+
+        var lessonIds = await unitOfWork.Repository<Lesson>().Query()
+            .Where(l => l.Module.CourseId == courseId).Select(l => l.Id).ToListAsync(ct);
+        if (lessonIds.Count == 0) return;
+
+        var completedCount = await unitOfWork.Repository<LessonProgress>().Query()
+            .CountAsync(p => p.StudentId == StudentId && lessonIds.Contains(p.LessonId), ct);
+
+        var oldPercentage = enrollment.ProgressPercentage;
+        var newPercentage = Math.Round((decimal)completedCount / lessonIds.Count * 100, 2);
+
+        enrollment.ProgressPercentage = newPercentage;
+        unitOfWork.Repository<Enrollment>().Update(enrollment);
+        await unitOfWork.SaveChangesAsync(ct);
+
+        if (oldPercentage < 50 && newPercentage >= 50)
+        {
+            await notifications.NotifyAsync(StudentId!.Value, "Halfway there!",
+                "You've completed 50% of this course.", $"/courses/{courseId}", ct);
+        }
+
+        if (oldPercentage < 100 && newPercentage >= 100)
+        {
+            await notifications.NotifyAsync(StudentId!.Value, "Course completed!",
+                "You've completed 100% of this course. Great job!", $"/courses/{courseId}", ct);
+        }
     }
 
     public async Task<Result<IReadOnlyList<NoteResponse>>> GetNotesAsync(int lessonId, CancellationToken ct = default)

@@ -1,12 +1,13 @@
-﻿using System.Security.Claims;
-using System.Text;
-using EduHub.Application.Auth;
+﻿using EduHub.Application.Auth;
 using EduHub.Domain.Entities.UserManagment;
 using EduHub.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using System.Security.Claims;
+using System.Text;
 
 namespace EduHub.Infrastructure.Auth;
 
@@ -21,9 +22,14 @@ public static class AuthExtensions
             o.User.RequireUniqueEmail = true;
             o.Password.RequiredLength = 8;
             o.Password.RequireNonAlphanumeric = false;
+
+            o.Lockout.MaxFailedAccessAttempts = 5;
+            o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+            o.Lockout.AllowedForNewUsers = true;
         })
-            .AddRoles<Role>()
-            .AddEntityFrameworkStores<AppDbContext>();
+                .AddRoles<Role>()
+            .AddEntityFrameworkStores<AppDbContext>()
+            .AddSignInManager();
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         // lazy: القيم بتتقري وقت الاستخدام، عشان الـ tests تقدر تغيّر الـ config

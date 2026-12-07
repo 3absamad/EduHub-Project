@@ -1,19 +1,22 @@
 using EduHub.Application;
 using EduHub.Application.Abstractions;
+using EduHub.Application.Services;
+using EduHub.Infrastructure.Auth;
 using EduHub.Infrastructure.Persistence;
 using EduHub.Infrastructure.Services;
+using EduHubAPI.Common;
 using EduHubAPI.Filters;
 using EduHubAPI.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.OpenApi;
-using EduHub.Infrastructure.Auth;
-using EduHubAPI.Common;
 
 namespace EduHubAPI
 {
-    /// <summary>Application entry point.</summary>
+    /// <summary>
+    /// Application entry point.
+    /// </summary>
     public partial class Program
     {
         public static void Main(string[] args)
@@ -30,6 +33,7 @@ namespace EduHubAPI
                 .AddLearningModule()
                 .AddAuthModule()
                 .AddAiModule()
+                .AddAdminModule()
                 .AddRateLimiting();
             DbSeeder.Register(builder.Services);
             AiDevSeeder.Register(builder.Services);
@@ -37,6 +41,14 @@ namespace EduHubAPI
             builder.Services.AddHttpContextAccessor();
             builder.Services.TryAddScoped<ICurrentUserService, CurrentUserService>();
 
+            // Person 5 (Notifications / Announcements)
+            // Person 5 (Notifications / Announcements / Analytics)
+            builder.Services.AddScoped<INotificationService, NotificationService>();
+            builder.Services.AddScoped<INotificationQueryService, NotificationQueryService>();
+            builder.Services.AddScoped<IAnnouncementService, AnnouncementService>();
+            builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
+
+            // Person 2 (Admin Users / Settings) — registered via AddAdminModule() below.
             builder.Services.AddControllers(options => options.Filters.Add<ValidationFilter>());
 
             builder.Services.AddEndpointsApiExplorer();
