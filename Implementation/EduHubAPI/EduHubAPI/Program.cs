@@ -32,6 +32,7 @@ namespace EduHubAPI
                 .AddLearningModule()
                 .AddAuthModule()
                 .AddAiModule()
+                .AddAdminModule()
                 .AddRateLimiting();
             DbSeeder.Register(builder.Services);
             AiDevSeeder.Register(builder.Services);
@@ -46,9 +47,7 @@ namespace EduHubAPI
             builder.Services.AddScoped<IAnnouncementService, AnnouncementService>();
             builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 
-            // Person 2 (Admin Users / Settings)
-            builder.Services.AddScoped<IAdminUserService, AdminUserService>();
-            builder.Services.AddScoped<ISettingsService, SettingsService>();
+            // Person 2 (Admin Users / Settings) — registered via AddAdminModule() below.
             builder.Services.AddControllers(options => options.Filters.Add<ValidationFilter>());
 
             builder.Services.AddEndpointsApiExplorer();
