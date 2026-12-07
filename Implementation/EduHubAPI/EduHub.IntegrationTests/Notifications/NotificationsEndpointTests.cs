@@ -1,4 +1,6 @@
-﻿using System.Net.Http.Json;
+﻿using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using EduHub.Application.Auth;
 using EduHub.Application.Common;
 using EduHub.Application.Notifications;
 using EduHub.Domain.Entities.UserManagment;
@@ -19,39 +21,54 @@ public class NotificationsEndpointTests : IClassFixture<CustomWebAppFactory>
     }
 
     /// <summary>
-    /// Creates a brand-new user with a unique id/email and returns its id, avoiding
-    /// collisions with any users the app's startup seeders may have already inserted.
+    /// Creates a brand-new user with a unique id/email, avoiding collisions with any
+    /// users the app's startup seeders may have already inserted.
     /// </summary>
-    private static async Task<int> CreateUserAsync(AppDbContext db)
+    private static async Task<User> CreateUserAsync(AppDbContext db)
     {
         var unique = Guid.NewGuid().ToString("N")[..8];
         var user = new User { UserName = $"user_{unique}", Email = $"{unique}@test.com", FirstName = "User", LastName = unique };
         db.Users.Add(user);
         await db.SaveChangesAsync();
-        return user.Id;
+        return user;
+    }
+
+    /// <summary>
+    /// Creates an HttpClient that sends a real JWT for the given user, so it passes
+    /// the [Authorize] check on the notifications endpoints.
+    /// </summary>
+    private HttpClient CreateAuthenticatedClient(User user)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var tokens = scope.ServiceProvider.GetRequiredService<ITokenService>();
+        var accessToken = tokens.CreateToken(user, new List<string>());
+
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return client;
     }
 
     [Fact]
     public async Task GetMine_ReturnsOnlyTheRequestedUsersNotifications()
     {
         // Arrange: create two fresh users (ids assigned by the database) and their notifications.
-        int userAId, userBId;
+        User userA, userB;
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            userAId = await CreateUserAsync(db);
-            userBId = await CreateUserAsync(db);
+            userA = await CreateUserAsync(db);
+            userB = await CreateUserAsync(db);
 
             db.Notifications.AddRange(
-                new Notification { UserId = userAId, Title = "Mine", Message = "msg", Type = "General", IsRead = false, CreatedAt = DateTime.UtcNow },
-                new Notification { UserId = userBId, Title = "NotMine", Message = "msg", Type = "General", IsRead = false, CreatedAt = DateTime.UtcNow });
+                new Notification { UserId = userA.Id, Title = "Mine", Message = "msg", Type = "General", IsRead = false, CreatedAt = DateTime.UtcNow },
+                new Notification { UserId = userB.Id, Title = "NotMine", Message = "msg", Type = "General", IsRead = false, CreatedAt = DateTime.UtcNow });
             await db.SaveChangesAsync();
         }
 
-        var client = _factory.CreateClient();
+        var client = CreateAuthenticatedClient(userA);
 
         // Act
-        var response = await client.GetAsync($"/api/notifications?userId={userAId}");
+        var response = await client.GetAsync("/api/notifications");
         var result = await response.Content.ReadFromJsonAsync<PagedList<NotificationDto>>();
 
         // Assert
@@ -63,24 +80,24 @@ public class NotificationsEndpointTests : IClassFixture<CustomWebAppFactory>
     [Fact]
     public async Task MarkAsRead_ThenGetMine_ReflectsAsRead()
     {
-        int userId;
+        User user;
         int notificationId;
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            userId = await CreateUserAsync(db);
+            user = await CreateUserAsync(db);
 
-            var notification = new Notification { UserId = userId, Title = "A", Message = "msg", Type = "General", IsRead = false, CreatedAt = DateTime.UtcNow };
+            var notification = new Notification { UserId = user.Id, Title = "A", Message = "msg", Type = "General", IsRead = false, CreatedAt = DateTime.UtcNow };
             db.Notifications.Add(notification);
             await db.SaveChangesAsync();
             notificationId = notification.Id;
         }
 
-        var client = _factory.CreateClient();
+        var client = CreateAuthenticatedClient(user);
 
         // Act
-        var markResponse = await client.PostAsync($"/api/notifications/{notificationId}/read?userId={userId}", content: null);
-        var getResponse = await client.GetAsync($"/api/notifications?userId={userId}");
+        var markResponse = await client.PostAsync($"/api/notifications/{notificationId}/read", content: null);
+        var getResponse = await client.GetAsync("/api/notifications");
         var result = await getResponse.Content.ReadFromJsonAsync<PagedList<NotificationDto>>();
 
         // Assert
@@ -91,22 +108,22 @@ public class NotificationsEndpointTests : IClassFixture<CustomWebAppFactory>
     [Fact]
     public async Task GetUnreadCount_ReturnsCorrectCount()
     {
-        int userId;
+        User user;
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            userId = await CreateUserAsync(db);
+            user = await CreateUserAsync(db);
 
             db.Notifications.AddRange(
-                new Notification { UserId = userId, Title = "A", Message = "msg", Type = "General", IsRead = false, CreatedAt = DateTime.UtcNow },
-                new Notification { UserId = userId, Title = "B", Message = "msg", Type = "General", IsRead = true, CreatedAt = DateTime.UtcNow });
+                new Notification { UserId = user.Id, Title = "A", Message = "msg", Type = "General", IsRead = false, CreatedAt = DateTime.UtcNow },
+                new Notification { UserId = user.Id, Title = "B", Message = "msg", Type = "General", IsRead = true, CreatedAt = DateTime.UtcNow });
             await db.SaveChangesAsync();
         }
 
-        var client = _factory.CreateClient();
+        var client = CreateAuthenticatedClient(user);
 
         // Act
-        var response = await client.GetAsync($"/api/notifications/unread-count?userId={userId}");
+        var response = await client.GetAsync("/api/notifications/unread-count");
         var json = await response.Content.ReadFromJsonAsync<Dictionary<string, int>>();
 
         // Assert

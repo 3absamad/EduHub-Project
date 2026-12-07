@@ -1,6 +1,8 @@
 ﻿using EduHub.Application.Abstractions;
 using EduHubAPI.Common;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace EduHubAPI.Controllers;
 
@@ -9,6 +11,7 @@ namespace EduHubAPI.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/analytics")]
+[Authorize]
 public class AnalyticsController : ControllerBase
 {
     private readonly IAnalyticsService _analytics;
@@ -18,20 +21,18 @@ public class AnalyticsController : ControllerBase
         _analytics = analytics;
     }
 
+    private int CurrentUserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
     /// <summary>
-    /// Returns analytics for the given instructor's courses, optionally filtered by
+    /// Returns analytics for the current instructor's own courses, optionally filtered by
     /// a single course and/or a date range.
     /// </summary>
-    /// <remarks>
-    /// TODO: replace the "instructorId" query parameter with the authenticated user's id
-    /// once Identity/JWT (ICurrentUserService) is wired up by Person 1.
-    /// </remarks>
     [HttpGet("instructor")]
     public async Task<IActionResult> GetInstructorAnalytics(
-        [FromQuery] int instructorId, [FromQuery] int? courseId,
+        [FromQuery] int? courseId,
         [FromQuery] DateTime? from, [FromQuery] DateTime? to, CancellationToken ct)
     {
-        var result = await _analytics.GetInstructorAnalyticsAsync(instructorId, courseId, from, to, ct);
+        var result = await _analytics.GetInstructorAnalyticsAsync(CurrentUserId, courseId, from, to, ct);
 
         if (!result.IsSuccess)
             return result.ToProblem();
@@ -42,10 +43,8 @@ public class AnalyticsController : ControllerBase
     /// <summary>
     /// Returns platform-wide analytics for the admin dashboard, optionally filtered by a date range.
     /// </summary>
-    /// <remarks>
-    /// TODO: restrict to Admin role once Identity/JWT (ICurrentUserService) is wired up by Person 1.
-    /// </remarks>
     [HttpGet("admin")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> GetAdminAnalytics(
         [FromQuery] DateTime? from, [FromQuery] DateTime? to, CancellationToken ct)
     {
