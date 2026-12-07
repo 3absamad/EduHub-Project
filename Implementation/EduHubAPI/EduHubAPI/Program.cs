@@ -26,6 +26,7 @@ namespace EduHubAPI
             builder.Services
                 .AddApplication()
                 .AddCoursesModule()
+                .AddEnrollmentModule(builder.Configuration)
                 .AddLearningModule()
                 .AddAuthModule()
                 .AddAiModule()
