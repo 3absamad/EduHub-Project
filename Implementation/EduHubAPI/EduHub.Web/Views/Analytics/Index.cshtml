@@ -1,0 +1,5 @@
+@model System.Text.Json.JsonElement?
+@{ViewData["Title"]="Analytics";}
+<div class="container py-4"><h1>Analytics</h1><p class="text-muted">Performance overview from EduHub.</p>
+@if(ViewBag.Error is string error && !string.IsNullOrWhiteSpace(error)){<div class="alert alert-danger">@error</div>}
+@if(Model.HasValue){<div class="card border-0 shadow-sm"><div class="card-body"><pre class="mb-0" style="white-space:pre-wrap">@System.Text.Json.JsonSerializer.Serialize(Model.Value,new System.Text.Json.JsonSerializerOptions{WriteIndented=true})</pre></div></div>}</div>

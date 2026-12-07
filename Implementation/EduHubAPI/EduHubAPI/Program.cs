@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.OpenApi;
+using EduHub.Infrastructure.Services.P2;
 
 namespace EduHubAPI
 {
@@ -24,7 +25,7 @@ namespace EduHubAPI
             builder.Services
                 .AddApplication()
                 .AddCoursesModule();
-
+            builder.Services.AddP2Module(builder.Configuration);
             builder.Services.AddHttpContextAccessor();
             builder.Services.TryAddScoped<ICurrentUserService, CurrentUserService>();
 
