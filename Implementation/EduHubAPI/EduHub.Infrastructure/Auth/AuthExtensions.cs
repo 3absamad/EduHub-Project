@@ -1,0 +1,51 @@
+﻿using System.Security.Claims;
+using System.Text;
+using EduHub.Application.Auth;
+using EduHub.Domain.Entities.UserManagment;
+using EduHub.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+
+namespace EduHub.Infrastructure.Auth;
+
+public static class AuthExtensions
+{
+    public static IServiceCollection AddAuthModule(this IServiceCollection services)
+    {
+        services.AddOptions<JwtOptions>().BindConfiguration("Jwt");
+
+        services.AddIdentityCore<User>(o =>
+        {
+            o.User.RequireUniqueEmail = true;
+            o.Password.RequiredLength = 8;
+            o.Password.RequireNonAlphanumeric = false;
+        })
+            .AddRoles<Role>()
+            .AddEntityFrameworkStores<AppDbContext>();
+
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+        // lazy: القيم بتتقري وقت الاستخدام، عشان الـ tests تقدر تغيّر الـ config
+        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+            .Configure<IOptions<JwtOptions>>((bearer, opt) =>
+            {
+                var jwt = opt.Value;
+                bearer.MapInboundClaims = false;
+                bearer.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidIssuer = jwt.Issuer,
+                    ValidAudience = jwt.Audience,
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
+                    ClockSkew = TimeSpan.Zero,
+                    NameClaimType = ClaimTypes.NameIdentifier,
+                    RoleClaimType = ClaimTypes.Role
+                };
+            });
+        services.AddAuthorization();
+
+        services.AddSingleton<ITokenService, TokenService>();
+        services.AddScoped<IAuthService, AuthService>();
+        return services;
+    }
+}

@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.OpenApi;
+using EduHub.Infrastructure.Auth;
+using EduHubAPI.Common;
 
 namespace EduHubAPI
 {
@@ -25,7 +27,13 @@ namespace EduHubAPI
 
             builder.Services
                 .AddApplication()
-                .AddCoursesModule();
+                .AddCoursesModule()
+                .AddLearningModule()
+                .AddAuthModule()
+                .AddAiModule()
+                .AddRateLimiting();
+            DbSeeder.Register(builder.Services);
+            AiDevSeeder.Register(builder.Services);
 
             builder.Services.AddHttpContextAccessor();
             builder.Services.TryAddScoped<ICurrentUserService, CurrentUserService>();
@@ -71,6 +79,9 @@ namespace EduHubAPI
             }
 
             app.UseHttpsRedirection();
+
+            app.UseRateLimiter();
+            app.UseAuthentication();
 
             app.UseAuthorization();
 

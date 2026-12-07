@@ -1,0 +1,31 @@
+﻿@model ApiResult<List<Course>>
+@{
+    ViewData["Title"] = "My courses";
+}
+
+<div class="page-head">
+    <h2>My courses</h2>
+    <p class="text-muted mb-0">Courses you've created.</p>
+</div>
+
+@if (!Model.Ok)
+{
+    <div class="alert alert-danger">@Model.Error</div>
+}
+else if (Model.Data!.Count == 0)
+{
+    <div class="empty">
+        <div style="font-size:2.5rem">🧑‍🏫</div>
+        <h5 class="mt-2">You haven't created any courses yet</h5>
+        <p class="mb-0">Once you create a course it will show up here.</p>
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-4">
+        @foreach (var c in Model.Data)
+        {
+            <div class="col"><partial name="_CourseCard" model="c" /></div>
+        }
+    </div>
+}

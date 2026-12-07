@@ -1,3 +1,6 @@
+using EduHub.Web.Services;
+using Microsoft.AspNetCore.Authentication.Cookies;
+
 namespace EduHub.Web
 {
     public class Program
@@ -6,30 +9,37 @@ namespace EduHub.Web
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            // Add services to the container.
             builder.Services.AddControllersWithViews();
+            builder.Services.AddHttpContextAccessor();
+            builder.Services.AddHttpClient<ApiClient>(c =>
+                c.BaseAddress = new Uri(builder.Configuration["Api:BaseUrl"]!));
+
+            builder.Services.AddScoped<AuthCookieEvents>();
+            builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+                .AddCookie(o =>
+                {
+                    o.Cookie.Name = "eduhub.auth";
+                    o.LoginPath = "/Account/Login";
+                    o.AccessDeniedPath = "/Account/AccessDenied";
+                    o.ExpireTimeSpan = TimeSpan.FromDays(15);
+                    o.SlidingExpiration = false;
+                    o.EventsType = typeof(AuthCookieEvents);
+                });
 
             var app = builder.Build();
 
-            // Configure the HTTP request pipeline.
             if (!app.Environment.IsDevelopment())
             {
                 app.UseExceptionHandler("/Home/Error");
-                // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
                 app.UseHsts();
             }
 
             app.UseHttpsRedirection();
             app.UseRouting();
-
+            app.UseAuthentication();
             app.UseAuthorization();
-
             app.MapStaticAssets();
-            app.MapControllerRoute(
-                name: "default",
-                pattern: "{controller=Home}/{action=Index}/{id?}")
-                .WithStaticAssets();
-
+            app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}").WithStaticAssets();
             app.Run();
         }
     }
