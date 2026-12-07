@@ -25,12 +25,18 @@
                     {
                         <li class="nav-item"><a class="nav-link" asp-controller="Courses" asp-action="Mine">My courses</a></li>
                     }
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Users">Users</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Settings">Settings</a></li>
+                    }
                 </ul>
                 <ul class="navbar-nav align-items-md-center gap-2">
                     @if (User.Identity?.IsAuthenticated == true)
                     {
                         var name = User.Identity.Name ?? "?";
                         var role = User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Role)?.Value;
+                        <li class="nav-item">@await Component.InvokeAsync("NotificationBell")</li>
                         <li class="nav-item d-flex align-items-center gap-2">
                             <span class="avatar">@name.Substring(0, 1).ToUpper()</span>
                             <span class="fw-semibold">@name</span>
