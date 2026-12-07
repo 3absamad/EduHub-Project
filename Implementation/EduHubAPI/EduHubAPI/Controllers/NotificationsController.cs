@@ -18,17 +18,29 @@ public class NotificationsController : ControllerBase
     }
 
     /// <summary>
-    /// Gets all notifications for a user (unread first).
+    /// Gets a page of notifications for a user (unread first), optionally restricted to unread only.
     /// </summary>
     /// <remarks>
     /// TODO: replace the "userId" query parameter with the authenticated user's id
     /// once Identity/JWT (ICurrentUserService) is wired up by Person 1.
     /// </remarks>
     [HttpGet]
-    public async Task<IActionResult> GetMine([FromQuery] int userId, CancellationToken ct)
+    public async Task<IActionResult> GetMine(
+        [FromQuery] int userId, [FromQuery] bool unreadOnly = false,
+        [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
     {
-        var result = await _notifications.GetForUserAsync(userId, ct);
+        var result = await _notifications.GetForUserAsync(userId, unreadOnly, page, pageSize, ct);
         return Ok(result);
+    }
+
+    /// <summary>
+    /// Gets the number of unread notifications for a user.
+    /// </summary>
+    [HttpGet("unread-count")]
+    public async Task<IActionResult> GetUnreadCount([FromQuery] int userId, CancellationToken ct)
+    {
+        var count = await _notifications.GetUnreadCountAsync(userId, ct);
+        return Ok(new { unreadCount = count });
     }
 
     /// <summary>

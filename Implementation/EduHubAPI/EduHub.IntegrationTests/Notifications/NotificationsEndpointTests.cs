@@ -1,4 +1,5 @@
 ﻿using System.Net.Http.Json;
+using EduHub.Application.Common;
 using EduHub.Application.Notifications;
 using EduHub.Domain.Entities.UserManagment;
 using EduHub.Infrastructure.Persistence;
@@ -51,12 +52,12 @@ public class NotificationsEndpointTests : IClassFixture<CustomWebAppFactory>
 
         // Act
         var response = await client.GetAsync($"/api/notifications?userId={userAId}");
-        var notifications = await response.Content.ReadFromJsonAsync<List<NotificationDto>>();
+        var result = await response.Content.ReadFromJsonAsync<PagedList<NotificationDto>>();
 
         // Assert
         response.IsSuccessStatusCode.Should().BeTrue();
-        notifications.Should().ContainSingle();
-        notifications![0].Title.Should().Be("Mine");
+        result!.Items.Should().ContainSingle();
+        result.Items[0].Title.Should().Be("Mine");
     }
 
     [Fact]
@@ -80,10 +81,36 @@ public class NotificationsEndpointTests : IClassFixture<CustomWebAppFactory>
         // Act
         var markResponse = await client.PostAsync($"/api/notifications/{notificationId}/read?userId={userId}", content: null);
         var getResponse = await client.GetAsync($"/api/notifications?userId={userId}");
-        var notifications = await getResponse.Content.ReadFromJsonAsync<List<NotificationDto>>();
+        var result = await getResponse.Content.ReadFromJsonAsync<PagedList<NotificationDto>>();
 
         // Assert
         markResponse.IsSuccessStatusCode.Should().BeTrue();
-        notifications!.Single(n => n.Id == notificationId).IsRead.Should().BeTrue();
+        result!.Items.Single(n => n.Id == notificationId).IsRead.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task GetUnreadCount_ReturnsCorrectCount()
+    {
+        int userId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            userId = await CreateUserAsync(db);
+
+            db.Notifications.AddRange(
+                new Notification { UserId = userId, Title = "A", Message = "msg", Type = "General", IsRead = false, CreatedAt = DateTime.UtcNow },
+                new Notification { UserId = userId, Title = "B", Message = "msg", Type = "General", IsRead = true, CreatedAt = DateTime.UtcNow });
+            await db.SaveChangesAsync();
+        }
+
+        var client = _factory.CreateClient();
+
+        // Act
+        var response = await client.GetAsync($"/api/notifications/unread-count?userId={userId}");
+        var json = await response.Content.ReadFromJsonAsync<Dictionary<string, int>>();
+
+        // Assert
+        response.IsSuccessStatusCode.Should().BeTrue();
+        json!["unreadCount"].Should().Be(1);
     }
 }

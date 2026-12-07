@@ -1,4 +1,5 @@
 ﻿using EduHub.Application.Abstractions;
+using EduHub.Application.Common;
 using EduHub.Application.Notifications;
 using EduHub.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -19,12 +20,23 @@ public class NotificationQueryService : INotificationQueryService
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<NotificationDto>> GetForUserAsync(int userId, CancellationToken ct = default)
+    public async Task<PagedList<NotificationDto>> GetForUserAsync(
+        int userId, bool unreadOnly = false, int page = 1, int pageSize = 20, CancellationToken ct = default)
     {
-        return await _db.Notifications
-            .Where(n => n.UserId == userId)
+        if (page < 1) page = 1;
+        if (pageSize < 1) pageSize = 20;
+
+        var query = _db.Notifications.Where(n => n.UserId == userId);
+        if (unreadOnly)
+            query = query.Where(n => !n.IsRead);
+
+        var totalCount = await query.CountAsync(ct);
+
+        var items = await query
             .OrderByDescending(n => n.IsRead == false)
             .ThenByDescending(n => n.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(n => new NotificationDto(
                 n.Id,
                 n.UserId,
@@ -36,6 +48,14 @@ public class NotificationQueryService : INotificationQueryService
                 n.CreatedAt))
             .AsNoTracking()
             .ToListAsync(ct);
+
+        return new PagedList<NotificationDto>(items, page, pageSize, totalCount);
+    }
+
+    /// <inheritdoc />
+    public async Task<int> GetUnreadCountAsync(int userId, CancellationToken ct = default)
+    {
+        return await _db.Notifications.CountAsync(n => n.UserId == userId && !n.IsRead, ct);
     }
 
     /// <inheritdoc />
