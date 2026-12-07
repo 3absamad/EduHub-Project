@@ -1,15 +1,16 @@
 using EduHub.Application;
 using EduHub.Application.Abstractions;
+using EduHub.Application.Services;
+using EduHub.Infrastructure.Auth;
 using EduHub.Infrastructure.Persistence;
 using EduHub.Infrastructure.Services;
+using EduHubAPI.Common;
 using EduHubAPI.Filters;
 using EduHubAPI.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.OpenApi;
-using EduHub.Infrastructure.Auth;
-using EduHubAPI.Common;
 
 namespace EduHubAPI
 {
@@ -45,6 +46,9 @@ namespace EduHubAPI
             builder.Services.AddScoped<IAnnouncementService, AnnouncementService>();
             builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 
+            // Person 2 (Admin Users / Settings)
+            builder.Services.AddScoped<IAdminUserService, AdminUserService>();
+            builder.Services.AddScoped<ISettingsService, SettingsService>();
             builder.Services.AddControllers(options => options.Filters.Add<ValidationFilter>());
 
             builder.Services.AddEndpointsApiExplorer();
