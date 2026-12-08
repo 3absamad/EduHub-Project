@@ -1,4 +1,3 @@
-
 using System.Reflection;
 using EduHub.Application;
 using EduHub.Application.Abstractions;
@@ -74,10 +73,8 @@ public partial class Program
         // Categories - Person 1
         builder.Services.AddScoped<ICategoryService, CategoryService>();
 
-        // Notifications and Analytics - Person 5
+        // Notifications - Person 5
         builder.Services.AddScoped<INotificationQueryService, NotificationQueryService>();
-        builder.Services.AddScoped<IAnnouncementService, AnnouncementService>();
-        builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 
         // Controllers and Validation
         builder.Services.AddControllers(options =>
