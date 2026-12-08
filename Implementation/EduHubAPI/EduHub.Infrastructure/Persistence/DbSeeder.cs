@@ -28,7 +28,16 @@ public sealed class DbSeeder(IServiceScopeFactory scopes, IConfiguration config)
         var db = sp.GetRequiredService<AppDbContext>();
 
         // Apply EF Core migrations to create and update database tables.
-        await db.Database.MigrateAsync(ct);
+
+        if (db.Database.IsSqlServer())
+        {
+            await db.Database.MigrateAsync(ct);
+        }
+        else
+        {
+            await db.Database.EnsureCreatedAsync(ct);
+        }
+
 
         var roles = sp.GetRequiredService<RoleManager<Role>>();
 
