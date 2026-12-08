@@ -19,8 +19,6 @@ using Serilog;
 
 namespace EduHubAPI;
 
-namespace EduHubAPI;
-
 /// <summary>
 /// Application entry point.
 /// </summary>
@@ -61,7 +59,6 @@ public partial class Program
 
         // Current User
         builder.Services.AddHttpContextAccessor();
-
         builder.Services.TryAddScoped<ICurrentUserService,
             EduHubAPI.Services.CurrentUserService>();
 
