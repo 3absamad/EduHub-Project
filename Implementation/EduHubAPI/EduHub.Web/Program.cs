@@ -1,59 +1,80 @@
 
 using EduHub.Web.Services;
-using EduHub.Web.Services.ApiClient;
+using Microsoft.AspNetCore.Authentication.Cookies;
 
-namespace EduHub.Web
+namespace EduHub.Web;
+
+public class Program
 {
-    public class Program
+    public static void Main(string[] args)
     {
-        public static void Main(string[] args)
+        var builder = WebApplication.CreateBuilder(args);
+
+        builder.Services.AddControllersWithViews();
+        builder.Services.AddHttpContextAccessor();
+
+        // Main API Client
+        builder.Services.AddHttpClient<ApiClient>(client =>
+            client.BaseAddress = new Uri(
+                builder.Configuration["Api:BaseUrl"]!));
+
+        // Categories and Auth API Clients
+        builder.Services.AddHttpClient("EduHubApi", client =>
         {
-            var builder = WebApplication.CreateBuilder(args);
+            var baseUrl = builder.Configuration["ApiSettings:BaseUrl"];
+            client.BaseAddress = new Uri(baseUrl!);
+        });
 
-            builder.Services.AddControllersWithViews();
+        builder.Services.AddScoped<ApiClientCategories>();
+        builder.Services.AddScoped<AuthApiClient>();
 
-            builder.Services.AddHttpClient("EduHubApi", client =>
+        // Session
+        builder.Services.AddDistributedMemoryCache();
+
+        builder.Services.AddSession(options =>
+        {
+            options.IdleTimeout = TimeSpan.FromMinutes(30);
+            options.Cookie.HttpOnly = true;
+            options.Cookie.IsEssential = true;
+        });
+
+        // Cookie Authentication
+        builder.Services.AddScoped<AuthCookieEvents>();
+
+        builder.Services
+            .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+            .AddCookie(options =>
             {
-                var baseUrl = builder.Configuration["ApiSettings:BaseUrl"];
-                client.BaseAddress = new Uri(baseUrl!);
+                options.Cookie.Name = "eduhub.auth";
+                options.LoginPath = "/Account/Login";
+                options.AccessDeniedPath = "/Account/AccessDenied";
+                options.ExpireTimeSpan = TimeSpan.FromDays(15);
+                options.SlidingExpiration = false;
+                options.EventsType = typeof(AuthCookieEvents);
             });
 
-            builder.Services.AddScoped<ApiClientCategories>();
-            builder.Services.AddScoped<AuthApiClient>();
+        var app = builder.Build();
 
-            // Enable Session
-            builder.Services.AddDistributedMemoryCache();
-            builder.Services.AddSession(options =>
-            {
-                options.IdleTimeout = TimeSpan.FromMinutes(30);
-                options.Cookie.HttpOnly = true;
-                options.Cookie.IsEssential = true;
-            });
-
-            var app = builder.Build();
-
-            if (!app.Environment.IsDevelopment())
-            {
-                app.UseExceptionHandler("/Home/Error");
-                app.UseHsts();
-            }
-
-            app.UseHttpsRedirection();
-            app.UseRouting();
-
-            // Use Session
-            app.UseSession();
-
-            app.UseAuthorization();
-
-            app.MapStaticAssets();
-
-            app.MapControllerRoute(
-                name: "default",
-                pattern: "{controller=Home}/{action=Index}/{id?}")
-                .WithStaticAssets();
-
-            app.Run();
+        if (!app.Environment.IsDevelopment())
+        {
+            app.UseExceptionHandler("/Home/Error");
+            app.UseHsts();
         }
+
+        app.UseHttpsRedirection();
+        app.UseRouting();
+
+        app.UseSession();
+        app.UseAuthentication();
+        app.UseAuthorization();
+
+        app.MapStaticAssets();
+
+        app.MapControllerRoute(
+            name: "default",
+            pattern: "{controller=Home}/{action=Index}/{id?}")
+            .WithStaticAssets();
+
+        app.Run();
     }
 }

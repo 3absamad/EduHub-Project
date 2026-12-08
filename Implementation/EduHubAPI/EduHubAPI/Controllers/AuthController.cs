@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace EduHubAPI.Controllers
 {
@@ -24,6 +25,7 @@ namespace EduHubAPI.Controllers
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+        [EnableRateLimiting(RateLimitingExtensions.AuthPolicy)]
         public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken ct)
         {
             var result = await auth.LoginAsync(request, ct);
@@ -39,6 +41,7 @@ namespace EduHubAPI.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+        [EnableRateLimiting(RateLimitingExtensions.AuthPolicy)]
         public async Task<IActionResult> Register([FromBody] RegisterRequest request, CancellationToken ct)
         {
             var result = await auth.RegisterAsync(request, ct);
@@ -53,6 +56,7 @@ namespace EduHubAPI.Controllers
         [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+        [EnableRateLimiting(RateLimitingExtensions.AuthPolicy)]
         public async Task<IActionResult> Refresh(RefreshTokenRequest request, CancellationToken ct)
         {
             var result = await auth.RefreshAsync(request, ct);

@@ -1,60 +1,53 @@
 
-using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using EduHub.Application.Auth;
 using EduHub.Domain.Entities.UserManagment;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
-namespace EduHub.Infrastructure.Auth
+namespace EduHub.Infrastructure.Auth;
+
+public sealed class TokenService(IOptions<JwtOptions> options) : ITokenService
 {
-    public class TokenService : ITokenService
+    public string CreateToken(User user, IList<string> roles)
     {
-        private readonly JwtOptions _jwtOptions;
+        var jwt = options.Value;
 
-        public TokenService(IOptions<JwtOptions> jwtOptions)
+        if (string.IsNullOrWhiteSpace(jwt.Key))
+            throw new InvalidOperationException("JWT Key is not configured.");
+
+        if (string.IsNullOrWhiteSpace(jwt.Issuer) ||
+            string.IsNullOrWhiteSpace(jwt.Audience))
+            throw new InvalidOperationException(
+                "JWT Issuer or Audience is not configured.");
+
+        var claims = new List<Claim>
         {
-            _jwtOptions = jwtOptions.Value;
-        }
+            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
+            new(ClaimTypes.Email, user.Email ?? string.Empty),
+            new(ClaimTypes.Name, user.FullName)
+        };
 
-        public string CreateToken(User user, IList<string> roles)
-        {
-            if (string.IsNullOrWhiteSpace(_jwtOptions.Key))
-                throw new InvalidOperationException("JWT Key is not configured.");
+        claims.AddRange(
+            roles.Select(role => new Claim(ClaimTypes.Role, role)));
 
-            if (string.IsNullOrWhiteSpace(_jwtOptions.Issuer) ||
-                string.IsNullOrWhiteSpace(_jwtOptions.Audience))
-                throw new InvalidOperationException("JWT Issuer or Audience is not configured.");
+        var signingKey = new SymmetricSecurityKey(
+            Encoding.UTF8.GetBytes(jwt.Key));
 
-            var claims = new List<Claim>
+        var credentials = new SigningCredentials(
+            signingKey,
+            SecurityAlgorithms.HmacSha256);
+
+        return new JsonWebTokenHandler().CreateToken(
+            new SecurityTokenDescriptor
             {
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Name, user.FullName),
-                new Claim(ClaimTypes.Email, user.Email ?? string.Empty)
-            };
-
-            foreach (var role in roles)
-            {
-                claims.Add(new Claim(ClaimTypes.Role, role));
-            }
-
-            var key = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(_jwtOptions.Key));
-
-            var credentials = new SigningCredentials(
-                key,
-                SecurityAlgorithms.HmacSha256);
-
-            var token = new JwtSecurityToken(
-                issuer: _jwtOptions.Issuer,
-                audience: _jwtOptions.Audience,
-                claims: claims,
-                expires: DateTime.UtcNow.AddMinutes(_jwtOptions.ExpiryMinutes),
-                signingCredentials: credentials
-            );
-
-            return new JwtSecurityTokenHandler().WriteToken(token);
-        }
+                Subject = new ClaimsIdentity(claims),
+                Issuer = jwt.Issuer,
+                Audience = jwt.Audience,
+                Expires = DateTime.UtcNow.AddMinutes(jwt.ExpiryMinutes),
+                SigningCredentials = credentials
+            });
     }
 }

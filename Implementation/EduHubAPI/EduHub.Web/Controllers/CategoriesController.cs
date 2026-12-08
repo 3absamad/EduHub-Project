@@ -1,144 +1,136 @@
 
 using EduHub.Application.Common.DTOs.CategoryDtos;
-using EduHub.Web.Services.ApiClient;
+using EduHub.Web.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
-namespace EduHub.Web.Controllers
+namespace EduHub.Web.Controllers;
+
+public class CategoriesController : Controller
 {
-    public class CategoriesController : Controller
+    private readonly ApiClientCategories _categoriesApi;
+
+    public CategoriesController(ApiClientCategories categoriesApi)
     {
-        private readonly ApiClientCategories _categoriesApi;
+        _categoriesApi = categoriesApi;
+    }
 
-        public CategoriesController(ApiClientCategories categoriesApi)
+    public override void OnActionExecuting(ActionExecutingContext context)
+    {
+        var token = HttpContext.Session.GetString("AccessToken");
+        var roles = HttpContext.Session.GetString("UserRoles") ?? "";
+
+        bool isAdmin = roles
+            .Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Any(role => role.Trim() == "Admin");
+
+        if (string.IsNullOrEmpty(token) || !isAdmin)
         {
-            _categoriesApi = categoriesApi;
+            context.Result = RedirectToAction("Login", "Account");
+            return;
         }
 
-        public override void OnActionExecuting(ActionExecutingContext context)
-        {
-            var token = HttpContext.Session.GetString("AccessToken");
-            var roles = HttpContext.Session.GetString("UserRoles") ?? "";
+        base.OnActionExecuting(context);
+    }
 
-            bool isAdmin = roles
-                .Split(',', StringSplitOptions.RemoveEmptyEntries)
-                .Any(role => role.Trim() == "Admin");
+    [HttpGet]
+    public async Task<IActionResult> Index(CancellationToken ct)
+    {
+        var categories = await _categoriesApi.GetCategoriesAsync(ct);
 
-            if (string.IsNullOrEmpty(token) || !isAdmin)
-            {
-                context.Result = RedirectToAction("Login", "Account");
-                return;
-            }
+        return View("~/Views/Admin/Categories.cshtml", categories);
+    }
 
-            base.OnActionExecuting(context);
-        }
-
-        // Display categories
-        [HttpGet]
-        public async Task<IActionResult> Index(CancellationToken ct)
-        {
-            var categories = await _categoriesApi.GetCategoriesAsync(ct);
-
-            return View("~/Views/Admin/Categories.cshtml", categories);
-        }
-
-        // Create category
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(
-            CreateCategoryDto dto,
-            CancellationToken ct)
-        {
-            if (!ModelState.IsValid)
-                return RedirectToAction(nameof(Index));
-
-            await _categoriesApi.CreateCategoryAsync(dto, ct);
-
-            TempData["Success"] = "Category created successfully.";
-
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(
+        CreateCategoryDto dto,
+        CancellationToken ct)
+    {
+        if (!ModelState.IsValid)
             return RedirectToAction(nameof(Index));
-        }
 
-        // Update category
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(
-            int id,
-            UpdateCategoryDto dto,
-            CancellationToken ct)
-        {
-            if (!ModelState.IsValid)
-                return RedirectToAction(nameof(Index));
+        await _categoriesApi.CreateCategoryAsync(dto, ct);
 
-            await _categoriesApi.UpdateCategoryAsync(id, dto, ct);
+        TempData["Success"] = "Category created successfully.";
 
-            TempData["Success"] = "Category updated successfully.";
+        return RedirectToAction(nameof(Index));
+    }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(
+        int id,
+        UpdateCategoryDto dto,
+        CancellationToken ct)
+    {
+        if (!ModelState.IsValid)
             return RedirectToAction(nameof(Index));
-        }
 
-        // Delete category
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Delete(
-            int id,
-            CancellationToken ct)
-        {
-            await _categoriesApi.DeleteCategoryAsync(id, ct);
+        await _categoriesApi.UpdateCategoryAsync(id, dto, ct);
 
-            TempData["Success"] = "Category deleted successfully.";
+        TempData["Success"] = "Category updated successfully.";
 
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(
+        int id,
+        CancellationToken ct)
+    {
+        await _categoriesApi.DeleteCategoryAsync(id, ct);
+
+        TempData["Success"] = "Category deleted successfully.";
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateSubCategory(
+        int categoryId,
+        CreateSubCategoryDto dto,
+        CancellationToken ct)
+    {
+        if (!ModelState.IsValid)
             return RedirectToAction(nameof(Index));
-        }
 
-        // Create subcategory
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> CreateSubCategory(
-            int categoryId,
-            CreateSubCategoryDto dto,
-            CancellationToken ct)
-        {
-            if (!ModelState.IsValid)
-                return RedirectToAction(nameof(Index));
+        await _categoriesApi.CreateSubCategoryAsync(categoryId, dto, ct);
 
-            await _categoriesApi.CreateSubCategoryAsync(categoryId, dto, ct);
+        TempData["Success"] = "Subcategory created successfully.";
 
-            TempData["Success"] = "Subcategory created successfully.";
+        return RedirectToAction(nameof(Index));
+    }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditSubCategory(
+        int id,
+        UpdateSubCategoryDto dto,
+        CancellationToken ct)
+    {
+        if (!ModelState.IsValid)
             return RedirectToAction(nameof(Index));
-        }
 
-        // Update subcategory
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> EditSubCategory(
-            int id,
-            UpdateSubCategoryDto dto,
-            CancellationToken ct)
-        {
-            if (!ModelState.IsValid)
-                return RedirectToAction(nameof(Index));
+        await _categoriesApi.UpdateSubCategoryAsync(id, dto, ct);
 
-            await _categoriesApi.UpdateSubCategoryAsync(id, dto, ct);
+        TempData["Success"] = "Subcategory updated successfully.";
 
-            TempData["Success"] = "Subcategory updated successfully.";
+        return RedirectToAction(nameof(Index));
+    }
 
-            return RedirectToAction(nameof(Index));
-        }
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteSubCategory(
+        int id,
+        CancellationToken ct)
+    {
+        await _categoriesApi.DeleteSubCategoryAsync(id, ct);
 
-        // Delete subcategory
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteSubCategory(
-            int id,
-            CancellationToken ct)
-        {
-            await _categoriesApi.DeleteSubCategoryAsync(id, ct);
+        TempData["Success"] = "Subcategory deleted successfully.";
 
-            TempData["Success"] = "Subcategory deleted successfully.";
-
-            return RedirectToAction(nameof(Index));
-        }
+        return RedirectToAction(nameof(Index));
     }
 }

@@ -1,288 +1,260 @@
 
 using EduHub.Application.Abstractions;
-using EduHub.Application.Common.DTOs;
+using EduHub.Application.Common;
+using EduHub.Application.Dtos.QuizDtos;
 using EduHub.Application.Persistence;
+using EduHub.Application.Services;
+using EduHub.Domain.Constants;
 using EduHub.Domain.Entities.Assessments;
 using EduHub.Domain.Entities.CourseManagment;
+using EduHub.Domain.Entities.Transactions;
 using Microsoft.EntityFrameworkCore;
 
-namespace EduHub.Infrastructure.Services
+namespace EduHub.Infrastructure.Services;
+
+public sealed class QuizService(
+    IUnitOfWork unitOfWork,
+    ICurrentUserService currentUser,
+    IEnrollmentAccess enrollmentAccess)
+    : EduHub.Application.Services.IQuizService
 {
-    public class QuizService : IQuizService
+    private int? UserId => currentUser.UserId;
+
+    public async Task<Result<QuizResponse>> CreateAsync(CreateQuizRequest request, CancellationToken ct = default)
     {
-        private readonly IUnitOfWork _unitOfWork;
-        private readonly ICurrentUserService _currentUserService;
+        if (!UserId.HasValue)
+            return Result<QuizResponse>.Fail(ErrorType.Unauthorized, "Authentication is required.");
 
-        public QuizService(
-            IUnitOfWork unitOfWork,
-            ICurrentUserService currentUserService)
+        if (string.IsNullOrWhiteSpace(request.Title) ||
+            request.PassingScore is < 0 or > 100 ||
+            request.Questions is null ||
+            request.Questions.Count == 0)
+            return Result<QuizResponse>.Fail(ErrorType.Validation, "Quiz title, valid passing score, and at least one question are required.");
+
+        var lesson = await unitOfWork.Repository<Lesson>().Query()
+            .Where(l => l.Id == request.LessonId)
+            .Select(l => new { l.Id, l.Module.Course.InstructorId })
+            .FirstOrDefaultAsync(ct);
+
+        if (lesson is null)
+            return Result<QuizResponse>.Fail(ErrorType.NotFound, "Lesson not found.");
+
+        if (lesson.InstructorId != UserId && !currentUser.IsAdmin)
+            return Result<QuizResponse>.Fail(ErrorType.Forbidden, "Only the course owner can manage this quiz.");
+
+        if (!ValidQuestions(request.Questions))
+            return Result<QuizResponse>.Fail(ErrorType.Validation, "Every question needs at least two options and exactly one correct option.");
+
+        var quiz = new Quiz
         {
-            _unitOfWork = unitOfWork;
-            _currentUserService = currentUserService;
-        }
-
-        public async Task<int> CreateQuizAsync(
-            int lessonId,
-            CreateQuizDto dto,
-            CancellationToken ct = default)
-        {
-            int instructorId = GetCurrentUserId();
-
-            ValidateQuiz(dto);
-
-            var lesson = await _unitOfWork.Repository<Lesson>().Query()
-                .Include(lesson => lesson.Module)
-                .ThenInclude(module => module.Course)
-                .FirstOrDefaultAsync(lesson => lesson.Id == lessonId, ct);
-
-            if (lesson == null)
-                throw new KeyNotFoundException("Lesson not found.");
-
-            if (lesson.Module.Course.InstructorId != instructorId)
-                throw new UnauthorizedAccessException("You are not the course instructor.");
-
-            var quiz = new Quiz
+            LessonId = request.LessonId,
+            Title = request.Title.Trim(),
+            PassingScore = request.PassingScore,
+            TimeLimitMinutes = request.TimeLimitMinutes,
+            IsPublished = true,
+            Questions = request.Questions.Select(q => new Question
             {
-                LessonId = lessonId,
-                Title = dto.Title,
-                PassingScore = dto.PassingScore,
-                Questions = dto.Questions.Select(question => new Question
+                QuestionText = q.QuestionText.Trim(),
+                QuestionType = q.QuestionType,
+                Points = q.Points,
+                Options = q.Options.Select(o => new QuestionOption
                 {
-                    QuestionText = question.QuestionText,
-                    QuestionType = question.QuestionType,
-                    Points = question.Points,
-                    Options = question.Options.Select(option => new QuestionOption
-                    {
-                        OptionText = option.OptionText,
-                        IsCorrect = option.IsCorrect
-                    }).ToList()
+                    OptionText = o.OptionText.Trim(),
+                    IsCorrect = o.IsCorrect
                 }).ToList()
-            };
+            }).ToList()
+        };
 
-            await _unitOfWork.Repository<Quiz>().AddAsync(quiz, ct);
-            await _unitOfWork.SaveChangesAsync(ct);
+        await unitOfWork.Repository<Quiz>().AddAsync(quiz, ct);
+        await unitOfWork.SaveChangesAsync(ct);
 
-            return quiz.Id;
-        }
-
-        public async Task UpdateQuizAsync(
-            int quizId,
-            CreateQuizDto dto,
-            CancellationToken ct = default)
-        {
-            int instructorId = GetCurrentUserId();
-
-            ValidateQuiz(dto);
-
-            var quiz = await _unitOfWork.Repository<Quiz>().Query()
-                .Include(quiz => quiz.Lesson)
-                .ThenInclude(lesson => lesson.Module)
-                .ThenInclude(module => module.Course)
-                .FirstOrDefaultAsync(quiz => quiz.Id == quizId, ct);
-
-            if (quiz == null)
-                throw new KeyNotFoundException("Quiz not found.");
-
-            if (quiz.Lesson.Module.Course.InstructorId != instructorId)
-                throw new UnauthorizedAccessException("You are not the course instructor.");
-
-            var oldQuestions = await _unitOfWork.Repository<Question>().Query()
-                .Where(question => question.QuizId == quizId)
-                .ToListAsync(ct);
-
-            foreach (var question in oldQuestions)
-            {
-                _unitOfWork.Repository<Question>().Remove(question);
-            }
-
-            quiz.Title = dto.Title;
-            quiz.PassingScore = dto.PassingScore;
-
-            _unitOfWork.Repository<Quiz>().Update(quiz);
-
-            foreach (var questionDto in dto.Questions)
-            {
-                var question = new Question
-                {
-                    QuizId = quizId,
-                    QuestionText = questionDto.QuestionText,
-                    QuestionType = questionDto.QuestionType,
-                    Points = questionDto.Points,
-                    Options = questionDto.Options.Select(option => new QuestionOption
-                    {
-                        OptionText = option.OptionText,
-                        IsCorrect = option.IsCorrect
-                    }).ToList()
-                };
-
-                await _unitOfWork.Repository<Question>().AddAsync(question, ct);
-            }
-
-            await _unitOfWork.SaveChangesAsync(ct);
-        }
-
-        public async Task DeleteQuizAsync(
-            int quizId,
-            CancellationToken ct = default)
-        {
-            int instructorId = GetCurrentUserId();
-
-            var quiz = await _unitOfWork.Repository<Quiz>().Query()
-                .Include(quiz => quiz.Lesson)
-                .ThenInclude(lesson => lesson.Module)
-                .ThenInclude(module => module.Course)
-                .FirstOrDefaultAsync(quiz => quiz.Id == quizId, ct);
-
-            if (quiz == null)
-                throw new KeyNotFoundException("Quiz not found.");
-
-            if (quiz.Lesson.Module.Course.InstructorId != instructorId)
-                throw new UnauthorizedAccessException("You are not the course instructor.");
-
-            _unitOfWork.Repository<Quiz>().Remove(quiz);
-
-            await _unitOfWork.SaveChangesAsync(ct);
-        }
-
-        public async Task<QuizForStudentDto> GetQuizAsync(
-            int quizId,
-            CancellationToken ct = default)
-        {
-            var quiz = await _unitOfWork.Repository<Quiz>().Query()
-                .Include(quiz => quiz.Questions)
-                .ThenInclude(question => question.Options)
-                .FirstOrDefaultAsync(quiz => quiz.Id == quizId, ct);
-
-            if (quiz == null)
-                throw new KeyNotFoundException("Quiz not found.");
-
-            return new QuizForStudentDto
-            {
-                Id = quiz.Id,
-                Title = quiz.Title,
-                PassingScore = quiz.PassingScore,
-                Questions = quiz.Questions.Select(question =>
-                    new QuizQuestionForStudentDto
-                    {
-                        Id = question.Id,
-                        QuestionText = question.QuestionText,
-                        QuestionType = question.QuestionType,
-                        Points = question.Points,
-                        Options = question.Options.Select(option =>
-                            new QuizOptionForStudentDto
-                            {
-                                OptionId = option.OptionId,
-                                OptionText = option.OptionText
-                            }).ToList()
-                    }).ToList()
-            };
-        }
-
-        public async Task<QuizResultDto> SubmitAsync(
-            int quizId,
-            SubmitQuizDto dto,
-            CancellationToken ct = default)
-        {
-            int studentId = GetCurrentUserId();
-
-            var quiz = await _unitOfWork.Repository<Quiz>().Query()
-                .Include(quiz => quiz.Questions)
-                .ThenInclude(question => question.Options)
-                .FirstOrDefaultAsync(quiz => quiz.Id == quizId, ct);
-
-            if (quiz == null)
-                throw new KeyNotFoundException("Quiz not found.");
-
-            if (dto.Answers == null ||
-                dto.Answers.Count == 0 ||
-                dto.Answers.Count != quiz.Questions.Count)
-            {
-                throw new ArgumentException("All questions must be answered.");
-            }
-
-            if (dto.Answers.Select(answer => answer.QuestionId).Distinct().Count()
-                != dto.Answers.Count)
-            {
-                throw new ArgumentException("Duplicate question answers are not allowed.");
-            }
-
-            int totalPoints = quiz.Questions.Sum(question => question.Points);
-            int earnedPoints = 0;
-
-            var studentAnswers = new List<StudentAnswer>();
-
-            foreach (var question in quiz.Questions)
-            {
-                var answer = dto.Answers.FirstOrDefault(
-                    answer => answer.QuestionId == question.Id);
-
-                if (answer == null)
-                    throw new ArgumentException("All questions must be answered.");
-
-                var selectedOption = question.Options.FirstOrDefault(
-                    option => option.OptionId == answer.SelectedOptionId);
-
-                if (selectedOption == null)
-                    throw new ArgumentException("Invalid answer option.");
-
-                if (selectedOption.IsCorrect)
-                    earnedPoints += question.Points;
-
-                studentAnswers.Add(new StudentAnswer
-                {
-                    QuestionId = question.Id,
-                    SelectedOptionId = selectedOption.OptionId
-                });
-            }
-
-            int score = totalPoints > 0
-                ? (int)Math.Round((double)earnedPoints / totalPoints * 100)
-                : 0;
-
-            var attempt = new QuizAttempt
-            {
-                QuizId = quizId,
-                StudentId = studentId,
-                AttemptDate = DateTime.UtcNow,
-                Score = score,
-                IsPassed = score >= quiz.PassingScore,
-                StudentAnswers = studentAnswers
-            };
-
-            await _unitOfWork.Repository<QuizAttempt>().AddAsync(attempt, ct);
-            await _unitOfWork.SaveChangesAsync(ct);
-
-            return new QuizResultDto
-            {
-                QuizAttemptId = attempt.Id,
-                Score = attempt.Score,
-                IsPassed = attempt.IsPassed
-            };
-        }
-
-        private void ValidateQuiz(CreateQuizDto dto)
-        {
-            if (dto.PassingScore < 0 || dto.PassingScore > 100)
-                throw new ArgumentException("Passing score must be between 0 and 100.");
-
-            if (dto.Questions == null || dto.Questions.Count == 0)
-                throw new ArgumentException("Quiz must contain questions.");
-
-            foreach (var question in dto.Questions)
-            {
-                if (question.Options == null ||
-                    !question.Options.Any(option => option.IsCorrect))
-                {
-                    throw new ArgumentException(
-                        "Every question must have at least one correct answer.");
-                }
-            }
-        }
-
-        private int GetCurrentUserId()
-        {
-            return _currentUserService.UserId
-                ?? throw new UnauthorizedAccessException("User is not authenticated.");
-        }
+        return Result<QuizResponse>.Success(ToResponse(quiz, true));
     }
+
+    public async Task<Result<QuizResponse>> UpdateAsync(int id, UpdateQuizRequest request, CancellationToken ct = default)
+    {
+        var quiz = await unitOfWork.Repository<Quiz>().Query()
+            .Include(q => q.Questions).ThenInclude(q => q.Options)
+            .Include(q => q.Lesson).ThenInclude(l => l.Module).ThenInclude(m => m.Course)
+            .FirstOrDefaultAsync(q => q.Id == id, ct);
+
+        if (quiz is null)
+            return Result<QuizResponse>.Fail(ErrorType.NotFound, "Quiz not found.");
+
+        if (quiz.Lesson.Module.Course.InstructorId != UserId && !currentUser.IsAdmin)
+            return Result<QuizResponse>.Fail(ErrorType.Forbidden, "Only the course owner can manage this quiz.");
+
+        if (string.IsNullOrWhiteSpace(request.Title) ||
+            request.PassingScore is < 0 or > 100 ||
+            request.Questions is null ||
+            request.Questions.Count == 0 ||
+            !ValidQuestions(request.Questions))
+            return Result<QuizResponse>.Fail(ErrorType.Validation, "Invalid quiz data. Every question needs at least two options and exactly one correct option.");
+
+        if (await unitOfWork.Repository<QuizAttempt>().Query().AnyAsync(a => a.QuizId == id, ct))
+            return Result<QuizResponse>.Fail(ErrorType.Conflict, "A quiz with submitted attempts cannot be edited.");
+
+        quiz.Title = request.Title.Trim();
+        quiz.PassingScore = request.PassingScore;
+        quiz.TimeLimitMinutes = request.TimeLimitMinutes;
+        quiz.Questions.Clear();
+
+        foreach (var q in request.Questions)
+        {
+            quiz.Questions.Add(new Question
+            {
+                QuestionText = q.QuestionText.Trim(),
+                QuestionType = q.QuestionType,
+                Points = q.Points,
+                Options = q.Options.Select(o => new QuestionOption
+                {
+                    OptionText = o.OptionText.Trim(),
+                    IsCorrect = o.IsCorrect
+                }).ToList()
+            });
+        }
+
+        unitOfWork.Repository<Quiz>().Update(quiz);
+        await unitOfWork.SaveChangesAsync(ct);
+
+        return Result<QuizResponse>.Success(ToResponse(quiz, true));
+    }
+
+    public async Task<Result> DeleteAsync(int id, CancellationToken ct = default)
+    {
+        var quiz = await unitOfWork.Repository<Quiz>().Query()
+            .Include(q => q.Lesson).ThenInclude(l => l.Module).ThenInclude(m => m.Course)
+            .FirstOrDefaultAsync(q => q.Id == id, ct);
+
+        if (quiz is null)
+            return Result.Fail(ErrorType.NotFound, "Quiz not found.");
+
+        if (quiz.Lesson.Module.Course.InstructorId != UserId && !currentUser.IsAdmin)
+            return Result.Fail(ErrorType.Forbidden, "Only the course owner can manage this quiz.");
+
+        if (await unitOfWork.Repository<QuizAttempt>().Query().AnyAsync(a => a.QuizId == id, ct))
+            return Result.Fail(ErrorType.Conflict, "A quiz with attempts cannot be deleted.");
+
+        unitOfWork.Repository<Quiz>().Remove(quiz);
+        await unitOfWork.SaveChangesAsync(ct);
+
+        return Result.Success();
+    }
+
+    public async Task<Result<QuizResponse>> GetForStudentAsync(int id, CancellationToken ct = default)
+    {
+        if (!UserId.HasValue)
+            return Result<QuizResponse>.Fail(ErrorType.Unauthorized, "Authentication is required.");
+
+        var quiz = await unitOfWork.Repository<Quiz>().Query()
+            .Include(q => q.Questions).ThenInclude(q => q.Options)
+            .FirstOrDefaultAsync(q => q.Id == id && q.IsPublished, ct);
+
+        if (quiz is null)
+            return Result<QuizResponse>.Fail(ErrorType.NotFound, "Published quiz not found.");
+
+        var courseId = await unitOfWork.Repository<Lesson>().Query()
+            .Where(l => l.Id == quiz.LessonId)
+            .Select(l => l.Module.CourseId)
+            .FirstAsync(ct);
+
+        if (!await enrollmentAccess.IsEnrolledStudentAsync(UserId.Value, courseId, ct))
+            return Result<QuizResponse>.Fail(ErrorType.Forbidden, "You must be enrolled in this course.");
+
+        return Result<QuizResponse>.Success(ToResponse(quiz, false));
+    }
+
+    public async Task<Result<QuizResultResponse>> SubmitAsync(int id, SubmitQuizRequest request, CancellationToken ct = default)
+    {
+        if (!UserId.HasValue)
+            return Result<QuizResultResponse>.Fail(ErrorType.Unauthorized, "Authentication is required.");
+
+        var quiz = await unitOfWork.Repository<Quiz>().Query()
+            .Include(q => q.Questions).ThenInclude(q => q.Options)
+            .FirstOrDefaultAsync(q => q.Id == id && q.IsPublished, ct);
+
+        if (quiz is null)
+            return Result<QuizResultResponse>.Fail(ErrorType.NotFound, "Published quiz not found.");
+
+        var courseId = await unitOfWork.Repository<Lesson>().Query()
+            .Where(l => l.Id == quiz.LessonId)
+            .Select(l => l.Module.CourseId)
+            .FirstAsync(ct);
+
+        if (!await unitOfWork.Repository<Enrollment>().Query()
+            .AnyAsync(e => e.StudentId == UserId && e.CourseId == courseId, ct))
+            return Result<QuizResultResponse>.Fail(ErrorType.Forbidden, "You must be enrolled in this course.");
+
+        if (request.Answers is null || request.Answers.Count != quiz.Questions.Count)
+            return Result<QuizResultResponse>.Fail(ErrorType.Validation, "All quiz questions must be answered.");
+
+        if (request.Answers.Select(a => a.QuestionId).Distinct().Count() != quiz.Questions.Count)
+            return Result<QuizResultResponse>.Fail(ErrorType.Validation, "Each question must have exactly one answer.");
+
+        foreach (var answer in request.Answers)
+        {
+            if (!quiz.Questions.Any(q =>
+                q.Id == answer.QuestionId &&
+                q.Options.Any(o => o.OptionId == answer.SelectedOptionId)))
+                return Result<QuizResultResponse>.Fail(ErrorType.Validation, "An answer contains an invalid question or option.");
+        }
+
+        var total = quiz.Questions.Sum(q => q.Points);
+
+        var earned = quiz.Questions.Sum(q =>
+        {
+            var a = request.Answers.First(x => x.QuestionId == q.Id);
+            return q.Options.Any(o => o.OptionId == a.SelectedOptionId && o.IsCorrect)
+                ? q.Points
+                : 0;
+        });
+
+        var score = total == 0
+            ? 0
+            : (int)Math.Round((decimal)earned / total * 100, MidpointRounding.AwayFromZero);
+
+        var attempt = new QuizAttempt
+        {
+            QuizId = id,
+            StudentId = UserId.Value,
+            AttemptDate = DateTime.UtcNow,
+            Score = score,
+            IsPassed = score >= quiz.PassingScore,
+            StudentAnswers = request.Answers.Select(a => new StudentAnswer
+            {
+                QuestionId = a.QuestionId,
+                SelectedOptionId = a.SelectedOptionId
+            }).ToList()
+        };
+
+        await unitOfWork.Repository<QuizAttempt>().AddAsync(attempt, ct);
+        await unitOfWork.SaveChangesAsync(ct);
+
+        return Result<QuizResultResponse>.Success(
+            new(attempt.Id, id, score, total, attempt.IsPassed, attempt.AttemptDate));
+    }
+
+    private static bool ValidQuestions(List<QuestionRequest> questions) =>
+        questions.All(q =>
+            !string.IsNullOrWhiteSpace(q.QuestionText) &&
+            q.Points > 0 &&
+            q.Options is { Count: >= 2 } &&
+            q.Options.Count(o => o.IsCorrect) == 1 &&
+            q.Options.All(o => !string.IsNullOrWhiteSpace(o.OptionText)));
+
+    private static QuizResponse ToResponse(Quiz q, bool includeCorrect) =>
+        new(
+            q.Id,
+            q.LessonId,
+            q.Title,
+            q.PassingScore,
+            q.TimeLimitMinutes,
+            q.IsPublished,
+            q.Questions.Select(x => new QuizQuestionResponse(
+                x.Id,
+                x.QuestionText,
+                x.QuestionType,
+                x.Points,
+                x.Options.Select(o => new QuizOptionResponse(o.OptionId, o.OptionText)).ToList()))
+                .ToList());
 }

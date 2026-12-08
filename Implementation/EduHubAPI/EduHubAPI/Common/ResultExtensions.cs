@@ -1,40 +1,35 @@
-﻿
 using EduHub.Application.Common;
 using Microsoft.AspNetCore.Mvc;
 
-namespace EduHubAPI.Common
-{
-    /// <summary>
-    /// Provides extension methods for handling application results.
-    /// </summary>
-    public static class ResultExtensions
-    {
-        /// <summary>
-        /// Converts an application result into an HTTP problem response.
-        /// </summary>
-        /// <param name="result">The application result to convert.</param>
-        /// <returns>An HTTP response containing the problem details.</returns>
-        public static IActionResult ToProblem(this Result result)
-        {
-            var status = result.Type switch
-            {
-                ErrorType.Validation => 400,
-                ErrorType.Unauthorized => 401,
-                ErrorType.Forbidden => 403,
-                ErrorType.NotFound => 404,
-                ErrorType.Conflict => 409,
-                _ => 500
-            };
+namespace EduHubAPI.Common;
 
-            return new ObjectResult(
-                new ProblemDetails
-                {
-                    Status = status,
-                    Detail = result.Error
-                })
-            {
-                StatusCode = status
-            };
-        }
+/// <summary>Extension methods for converting <see cref="Result"/> errors into HTTP ProblemDetails responses.</summary>
+public static class ResultExtensions
+{
+    /// <summary>Converts a failed <see cref="Result"/> into an <see cref="IActionResult"/> with an RFC 7807 <see cref="ProblemDetails"/> payload.</summary>
+    /// <param name="result">The failed operation result.</param>
+    /// <returns>An HTTP problem response matching the error type.</returns>
+    public static IActionResult ToProblem(this Result result)
+    {
+        var statusCode = result.Type switch
+        {
+            ErrorType.Validation => StatusCodes.Status400BadRequest,
+            ErrorType.Unauthorized => StatusCodes.Status401Unauthorized,
+            ErrorType.Forbidden => StatusCodes.Status403Forbidden,
+            ErrorType.NotFound => StatusCodes.Status404NotFound,
+            ErrorType.Conflict => StatusCodes.Status409Conflict,
+            ErrorType.Unprocessable => StatusCodes.Status422UnprocessableEntity,
+            ErrorType.RateLimited => StatusCodes.Status429TooManyRequests,
+            _ => StatusCodes.Status500InternalServerError
+        };
+
+        var problem = new ProblemDetails
+        {
+            Status = statusCode,
+            Title = result.Type?.ToString() ?? "Failure",
+            Detail = string.IsNullOrWhiteSpace(result.Error) ? "An unexpected error occurred." : result.Error
+        };
+
+        return new ObjectResult(problem) { StatusCode = statusCode };
     }
 }

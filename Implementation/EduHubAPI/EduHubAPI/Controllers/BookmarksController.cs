@@ -1,87 +1,19 @@
-
-using EduHub.Application.Abstractions;
+using EduHub.Application.Services;
+using EduHubAPI.Common;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace EduHubAPI.Controllers
+namespace EduHubAPI.Controllers;
+
+[ApiController]
+[Route("api/bookmarks")]
+[Authorize(Roles = "Student")]
+public class BookmarksController(ILearningService learningService) : ControllerBase
 {
-    /// <summary>
-    /// Handles student bookmark operations.
-    /// </summary>
-    [ApiController]
-    [Route("api/[controller]")]
-    public class BookmarksController : ControllerBase
-    {
-        private readonly IBookmarkService _bookmarkService;
-
-        /// <summary>
-        /// Initializes the bookmarks controller.
-        /// </summary>
-        public BookmarksController(IBookmarkService bookmarkService)
-        {
-            _bookmarkService = bookmarkService;
-        }
-
-        /// <summary>
-        /// Gets all bookmarks for the current student.
-        /// </summary>
-        [HttpGet]
-        public async Task<IActionResult> GetMyBookmarks(
-            CancellationToken ct)
-        {
-            var bookmarks = await _bookmarkService.GetMyBookmarksAsync(ct);
-
-            return Ok(bookmarks);
-        }
-
-        /// <summary>
-        /// Adds a lesson to the student's bookmarks.
-        /// </summary>
-        [HttpPost("{lessonId}")]
-        public async Task<IActionResult> AddBookmark(
-            int lessonId,
-            CancellationToken ct)
-        {
-            try
-            {
-                await _bookmarkService.AddBookmarkAsync(lessonId, ct);
-
-                return Ok(new
-                {
-                    Message = "Bookmark added successfully."
-                });
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { ex.Message });
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                return Unauthorized(new { ex.Message });
-            }
-        }
-
-        /// <summary>
-        /// Removes a lesson from the student's bookmarks.
-        /// </summary>
-        [HttpDelete("{lessonId}")]
-        public async Task<IActionResult> RemoveBookmark(
-            int lessonId,
-            CancellationToken ct)
-        {
-            try
-            {
-                await _bookmarkService.RemoveBookmarkAsync(lessonId, ct);
-
-                return NoContent();
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { ex.Message });
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                return Unauthorized(new { ex.Message });
-            }
-        }
-    }
+    [HttpGet]
+    public async Task<IActionResult> GetMine(CancellationToken ct) { var result = await learningService.GetBookmarksAsync(ct); return result.IsSuccess ? Ok(result.Value) : result.ToProblem(); }
+    [HttpPost("lessons/{lessonId}")]
+    public async Task<IActionResult> Create(int lessonId, CancellationToken ct) { var result = await learningService.AddBookmarkAsync(lessonId, ct); return result.IsSuccess ? Ok(result.Value) : result.ToProblem(); }
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct) { var result = await learningService.DeleteBookmarkAsync(id, ct); return result.IsSuccess ? NoContent() : result.ToProblem(); }
 }
