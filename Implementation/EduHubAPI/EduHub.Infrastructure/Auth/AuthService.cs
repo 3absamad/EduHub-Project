@@ -11,8 +11,8 @@ using System.Security.Cryptography;
 using System.Text;
 namespace EduHub.Infrastructure.Auth;
 
-public class AuthService(UserManager<User> users, AppDbContext db, ITokenService tokens,
-                         IOptions<JwtOptions> jwt, ILogger<AuthService> logger) : IAuthService
+public class AuthService(UserManager<User> users, SignInManager<User> signInManager, AppDbContext db, ITokenService tokens,
+                        IOptions<JwtOptions> jwt, ILogger<AuthService> logger) : IAuthService
 {
     public async Task<Result<AuthResponse>> RegisterAsync(RegisterRequest request, CancellationToken ct)
     {
@@ -50,17 +50,27 @@ public class AuthService(UserManager<User> users, AppDbContext db, ITokenService
 
     public async Task<Result<AuthResponse>> LoginAsync(LoginRequest request, CancellationToken ct)
     {
-        var user = await users.FindByEmailAsync(request.Email);
-        
-        if (user is null) 
-            return Result<AuthResponse>.Fail(ErrorType.Unauthorized, "Account does not exist");
-        
-        if (!user.IsActive) 
-            return Result<AuthResponse>.Fail(ErrorType.Forbidden, "This account is disabled");
-        
-        if (!await users.CheckPasswordAsync(user, request.Password))
-            return Result<AuthResponse>.Fail(ErrorType.Unauthorized, "Invalid email or password");
+        const string invalidCredentialsMessage = "Invalid email or password";
 
+        var user = await users.FindByEmailAsync(request.Email);
+
+        // Same message whether the email doesn't exist or the password is wrong,
+        // so a caller cannot use the response to find out which registered emails exist.
+        if (user is null)
+            return Result<AuthResponse>.Fail(ErrorType.Unauthorized, invalidCredentialsMessage);
+
+        if (!user.IsActive)
+            return Result<AuthResponse>.Fail(ErrorType.Forbidden, "This account is disabled");
+
+        var passwordCheck = (await signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true)).Succeeded; if (!passwordCheck)
+        {
+            if (await users.IsLockedOutAsync(user))
+                return Result<AuthResponse>.Fail(ErrorType.Forbidden, "Too many failed attempts. Please try again later.");
+
+            return Result<AuthResponse>.Fail(ErrorType.Unauthorized, invalidCredentialsMessage);
+        }
+
+        await users.ResetAccessFailedCountAsync(user);
         return Result<AuthResponse>.Success(await IssueAsync(user, ct));
     }
 

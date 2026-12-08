@@ -1,4 +1,8 @@
 
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using EduHub.Application.Abstractions;
 using EduHub.Application.Common;
 using EduHub.Application.Dtos.LearningDtos;
@@ -11,19 +15,19 @@ using Microsoft.EntityFrameworkCore;
 namespace EduHub.Infrastructure.Services;
 
 /// <summary>
-/// Handles student learning activities, including course progress,
-/// lesson completion, personal notes, and bookmarks.
+/// Handles student learning activities, course progress, lesson completion,
+/// personal notes, bookmarks, and progress milestone notifications.
 /// </summary>
 public sealed class LearningService(
     IUnitOfWork unitOfWork,
     ICurrentUserService currentUser,
-    IEnrollmentAccess enrollmentAccess) : ILearningService
+    IEnrollmentAccess enrollmentAccess,
+    INotificationService notifications) : ILearningService
 {
     private int? StudentId => currentUser.UserId;
 
     /// <summary>
-    /// Checks whether the current student has an active or completed
-    /// enrollment in the specified course.
+    /// Checks whether the current student has an active or completed enrollment.
     /// </summary>
     private Task<bool> IsEnrolledAsync(int courseId, CancellationToken ct) =>
         StudentId.HasValue
@@ -31,8 +35,7 @@ public sealed class LearningService(
             : Task.FromResult(false);
 
     /// <summary>
-    /// Gets the current student's progress in a course and updates
-    /// the enrollment progress percentage.
+    /// Gets the current student's progress in a course.
     /// </summary>
     public async Task<Result<CourseProgressResponse>> GetCourseProgressAsync(
         int courseId, CancellationToken ct = default)
@@ -76,13 +79,14 @@ public sealed class LearningService(
     }
 
     /// <summary>
-    /// Marks a lesson as completed for the current student.
+    /// Marks a lesson as completed and checks progress milestones.
     /// </summary>
     public async Task<Result> MarkCompleteAsync(
         int lessonId, CancellationToken ct = default)
     {
         if (!StudentId.HasValue)
-            return Result.Fail(ErrorType.Unauthorized, "Authentication is required.");
+            return Result.Fail(
+                ErrorType.Unauthorized, "Authentication is required.");
 
         var lesson = await unitOfWork.Repository<Lesson>().Query()
             .Where(l => l.Id == lessonId)
@@ -111,9 +115,67 @@ public sealed class LearningService(
                 }, ct);
 
             await unitOfWork.SaveChangesAsync(ct);
+
+            await NotifyProgressMilestonesAsync(lesson.CourseId, ct);
         }
 
         return Result.Success();
+    }
+
+    /// <summary>
+    /// Recomputes course progress and sends notifications when the student
+    /// reaches 50% and 100% completion for the first time.
+    /// </summary>
+    private async Task NotifyProgressMilestonesAsync(
+        int courseId, CancellationToken ct)
+    {
+        var enrollment = await unitOfWork.Repository<Enrollment>().Query()
+            .FirstOrDefaultAsync(
+                e => e.StudentId == StudentId && e.CourseId == courseId, ct);
+
+        if (enrollment is null)
+            return;
+
+        var lessonIds = await unitOfWork.Repository<Lesson>().Query()
+            .Where(l => l.Module.CourseId == courseId)
+            .Select(l => l.Id)
+            .ToListAsync(ct);
+
+        if (lessonIds.Count == 0)
+            return;
+
+        var completedCount = await unitOfWork.Repository<LessonProgress>().Query()
+            .CountAsync(
+                p => p.StudentId == StudentId &&
+                     lessonIds.Contains(p.LessonId), ct);
+
+        var oldPercentage = enrollment.ProgressPercentage;
+        var newPercentage = Math.Round(
+            (decimal)completedCount / lessonIds.Count * 100, 2);
+
+        enrollment.ProgressPercentage = newPercentage;
+        unitOfWork.Repository<Enrollment>().Update(enrollment);
+        await unitOfWork.SaveChangesAsync(ct);
+
+        if (oldPercentage < 50 && newPercentage >= 50)
+        {
+            await notifications.NotifyAsync(
+                StudentId!.Value,
+                "Halfway there!",
+                "You've completed 50% of this course.",
+                $"/courses/{courseId}",
+                ct);
+        }
+
+        if (oldPercentage < 100 && newPercentage >= 100)
+        {
+            await notifications.NotifyAsync(
+                StudentId!.Value,
+                "Course completed!",
+                "You've completed 100% of this course. Great job!",
+                $"/courses/{courseId}",
+                ct);
+        }
     }
 
     /// <summary>
@@ -150,7 +212,7 @@ public sealed class LearningService(
     }
 
     /// <summary>
-    /// Creates a note for a lesson owned by an enrolled course.
+    /// Creates a note for a lesson.
     /// </summary>
     public async Task<Result<NoteResponse>> AddNoteAsync(
         NoteRequest request, CancellationToken ct = default)
@@ -188,7 +250,8 @@ public sealed class LearningService(
         await unitOfWork.SaveChangesAsync(ct);
 
         return Result<NoteResponse>.Success(
-            new(note.Id, note.LessonId, note.Content, note.CreatedAt, note.UpdatedAt));
+            new(note.Id, note.LessonId, note.Content,
+                note.CreatedAt, note.UpdatedAt));
     }
 
     /// <summary>
@@ -220,7 +283,8 @@ public sealed class LearningService(
         await unitOfWork.SaveChangesAsync(ct);
 
         return Result<NoteResponse>.Success(
-            new(note.Id, note.LessonId, note.Content, note.CreatedAt, note.UpdatedAt));
+            new(note.Id, note.LessonId, note.Content,
+                note.CreatedAt, note.UpdatedAt));
     }
 
     /// <summary>
@@ -230,7 +294,8 @@ public sealed class LearningService(
         int id, CancellationToken ct = default)
     {
         if (!StudentId.HasValue)
-            return Result.Fail(ErrorType.Unauthorized, "Authentication is required.");
+            return Result.Fail(
+                ErrorType.Unauthorized, "Authentication is required.");
 
         var note = await unitOfWork.Repository<Note>().Query()
             .FirstOrDefaultAsync(
@@ -258,7 +323,8 @@ public sealed class LearningService(
         var items = await unitOfWork.Repository<Bookmark>().Query()
             .Where(b => b.StudentId == StudentId)
             .OrderByDescending(b => b.CreatedAt)
-            .Select(b => new BookmarkResponse(b.Id, b.LessonId, b.CreatedAt))
+            .Select(b => new BookmarkResponse(
+                b.Id, b.LessonId, b.CreatedAt))
             .ToListAsync(ct);
 
         return Result<IReadOnlyList<BookmarkResponse>>.Success(items);
@@ -316,7 +382,8 @@ public sealed class LearningService(
         int id, CancellationToken ct = default)
     {
         if (!StudentId.HasValue)
-            return Result.Fail(ErrorType.Unauthorized, "Authentication is required.");
+            return Result.Fail(
+                ErrorType.Unauthorized, "Authentication is required.");
 
         var bookmark = await unitOfWork.Repository<Bookmark>().Query()
             .FirstOrDefaultAsync(

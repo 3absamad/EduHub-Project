@@ -1,0 +1,31 @@
+﻿@model ApiResult<Paged<Course>>
+@{
+    ViewData["Title"] = "Courses";
+}
+
+<div class="page-head">
+    <h2>Explore courses</h2>
+    <p class="text-muted mb-0">Pick a course and start learning today.</p>
+</div>
+
+@if (!Model.Ok)
+{
+    <div class="alert alert-danger">@Model.Error</div>
+}
+else if (Model.Data!.Items.Count == 0)
+{
+    <div class="empty">
+        <div style="font-size:2.5rem">📚</div>
+        <h5 class="mt-2">No courses yet</h5>
+        <p class="mb-0">Check back soon. New courses are published regularly.</p>
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-4">
+        @foreach (var c in Model.Data.Items)
+        {
+            <div class="col"><partial name="_CourseCard" model="c" /></div>
+        }
+    </div>
+}

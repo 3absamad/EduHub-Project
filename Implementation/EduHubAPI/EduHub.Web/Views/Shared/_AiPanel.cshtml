@@ -1,0 +1,46 @@
+﻿@model EduHub.Web.Models.AiPanelModel
+<section class="ai-panel" data-course="@Model.CourseId" data-lesson="@Model.LessonId">
+    <h3>AI study helper <small>(AI-generated)</small></h3>
+    @if (Model.LessonId is not null)
+    {
+        <button type="button" class="btn btn-ghost" id="ai-sum">Summarize this lesson</button>
+        <div id="ai-sum-out" hidden></div>
+    }
+    <form id="ai-form" class="d-flex gap-2 mt-2">
+        <input class="form-control" name="q" maxlength="1000" placeholder="Ask about this course…" autocomplete="off" />
+        <button class="btn btn-brand" type="submit">Ask</button>
+    </form>
+    <div id="ai-out" hidden></div>
+</section>
+<script>
+    (function () {
+        const root = document.querySelector('.ai-panel');
+        const post = async (url, data) => {
+            const res = await fetch(url, { method: 'POST', body: new URLSearchParams(data) });
+            if (res.redirected) return { ok: false, error: 'Please log in first.' };
+            try { return await res.json(); } catch { return { ok: false, error: 'Unexpected response.' }; }
+        };
+        const show = (box, ...nodes) => { box.hidden = false; box.replaceChildren(...nodes); };
+        const p = t => Object.assign(document.createElement('p'), { textContent: t });
+
+        document.getElementById('ai-sum')?.addEventListener('click', async () => {
+            const box = document.getElementById('ai-sum-out');
+            const r = await post('/Ai/Summary', { lessonId: root.dataset.lesson });
+            if (!r.ok) return show(box, p(r.error || 'Something went wrong.'));
+            const ul = document.createElement('ul');
+            r.data.keyPoints.forEach(k => ul.append(Object.assign(document.createElement('li'), { textContent: k })));
+            show(box, p(r.data.summary), ul);
+        });
+
+        document.getElementById('ai-form').addEventListener('submit', async e => {
+            e.preventDefault();
+            const q = e.target.q.value.trim(), box = document.getElementById('ai-out');
+            if (!q) return;
+            const r = await post('/Ai/Ask', { courseId: root.dataset.course, question: q });
+            if (!r.ok) return show(box, p(r.error || 'Something went wrong.'));
+            const nodes = [p(r.data.answer)];
+            if (r.data.sources.length) nodes.push(p('Sources: ' + [...new Set(r.data.sources.map(s => s.title))].join(', ')));
+            show(box, ...nodes);
+        });
+    })();
+</script>

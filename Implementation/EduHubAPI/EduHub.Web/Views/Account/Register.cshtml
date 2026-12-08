@@ -1,0 +1,47 @@
+﻿@{
+    ViewData["Title"] = "Sign up";
+}
+
+<div class="auth-card" style="max-width: 520px">
+    <h2 class="mb-1">Create your account</h2>
+    <p class="text-muted mb-4">It only takes a minute.</p>
+
+    @if (ViewBag.Error is string err)
+    {
+        <div class="alert alert-danger py-2">@err</div>
+    }
+
+    <form asp-action="Register" method="post">
+        <div class="row">
+            <div class="col-sm-6 mb-3">
+                <label class="form-label fw-semibold">First name</label>
+                <input name="firstName" class="form-control" required />
+            </div>
+            <div class="col-sm-6 mb-3">
+                <label class="form-label fw-semibold">Last name</label>
+                <input name="lastName" class="form-control" required />
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label fw-semibold">Email</label>
+            <input name="email" type="email" class="form-control" autocomplete="username" required />
+        </div>
+        <div class="mb-3">
+            <label class="form-label fw-semibold">Password</label>
+            <input name="password" type="password" class="form-control" minlength="8" autocomplete="new-password" required />
+            <div class="form-text">At least 8 characters, with an uppercase letter, a lowercase letter and a number.</div>
+        </div>
+        <div class="mb-4">
+            <label class="form-label fw-semibold">I want to</label>
+            <select name="role" class="form-select">
+                <option value="Student">Learn (Student)</option>
+                <option value="Instructor">Teach (Instructor)</option>
+            </select>
+        </div>
+        <button class="btn btn-brand w-100 py-2">Sign up</button>
+    </form>
+
+    <p class="text-center text-muted mt-4 mb-0">
+        Already have an account? <a asp-action="Login" class="fw-semibold">Log in</a>
+    </p>
+</div>
