@@ -14,7 +14,11 @@ namespace EduHub.Infrastructure.Services.P2;
 /// <summary>
 /// Publishes course announcements and notifies eligible enrolled students.
 /// </summary>
-public sealed class AnnouncementService(IUnitOfWork unitOfWork, ICurrentUserService currentUser, IEnrollmentAccess enrollmentAccess) : IAnnouncementService
+public sealed class AnnouncementService(
+    IUnitOfWork unitOfWork,
+    ICurrentUserService currentUser,
+    IEnrollmentAccess enrollmentAccess)
+    : EduHub.Application.Services.IAnnouncementService
 {
     /// <summary>
     /// Publishes an announcement for a course owned by the instructor or accessible to an administrator.

@@ -15,7 +15,10 @@ namespace EduHub.Infrastructure.Services.P2;
 /// <summary>
 /// Calculates analytics for the signed-in instructor or an administrator.
 /// </summary>
-public sealed class AnalyticsService(IUnitOfWork unitOfWork, ICurrentUserService currentUser) : IAnalyticsService
+public sealed class AnalyticsService(
+    IUnitOfWork unitOfWork,
+    ICurrentUserService currentUser)
+    : EduHub.Application.Services.IAnalyticsService
 {
     /// <summary>
     /// Gets the current instructor's course and learner metrics, optionally for one course and date range.

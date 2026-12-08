@@ -18,8 +18,13 @@ public static class P2ModuleExtensions
         services.AddSingleton<IBlobStorage,AzureBlobStorage>();
         services.AddScoped<IVideoService,VideoService>();
         services.AddScoped<IReviewService,ReviewService>();
-        services.AddScoped<IAnalyticsService,AnalyticsService>();
-        services.AddScoped<IAnnouncementService,AnnouncementService>();
+        services.AddScoped<
+    EduHub.Application.Services.IAnalyticsService,
+    AnalyticsService>();
+
+        services.AddScoped<
+            EduHub.Application.Services.IAnnouncementService,
+            AnnouncementService>();
         services.AddScoped<IProfileService,ProfileService>();
         return services;
     }
