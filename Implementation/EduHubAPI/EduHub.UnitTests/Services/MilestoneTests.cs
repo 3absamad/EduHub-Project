@@ -1,4 +1,5 @@
-﻿using EduHub.Application.Abstractions;
+
+using EduHub.Application.Abstractions;
 using EduHub.Domain.Entities.CourseManagment;
 using EduHub.Domain.Entities.Transactions;
 using EduHub.Infrastructure.Persistence;
@@ -7,6 +8,7 @@ using EduHub.Infrastructure.Services;
 using EduHub.UnitTests.TestHelpers;
 using FluentAssertions;
 using Moq;
+using UnitOfWork = EduHub.Infrastructure.Persistence.Repositories.UnitOfWork;
 
 namespace EduHub.UnitTests.Services;
 

@@ -1,11 +1,13 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <UserSecretsId>7f014640-0734-4ac0-8c49-779090c1cc04</UserSecretsId>
-  </PropertyGroup>
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <NoWarn>$(NoWarn);1591</NoWarn>
+        <UserSecretsId>d74c054e-8bd3-4929-93a7-84550e35a579</UserSecretsId>
+    </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
@@ -18,13 +20,9 @@
     <PackageReference Include="Swashbuckle.AspNetCore.Swagger" Version="10.3.1" />
   </ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\EduHub.Application\EduHub.Application.csproj" />
-    <ProjectReference Include="..\EduHub.Infrastructure\EduHub.Infrastructure.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Authorization\" />
-  </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\EduHub.Application\EduHub.Application.csproj" />
+        <ProjectReference Include="..\EduHub.Infrastructure\EduHub.Infrastructure.csproj" />
+    </ItemGroup>
 
 </Project>

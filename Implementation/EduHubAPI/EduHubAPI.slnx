@@ -2,6 +2,10 @@
   <Folder Name="/Frontend/">
     <Project Path="EduHub.Web/EduHub.Web.csproj" Id="78ce9753-86c5-40cc-b1e8-4febc1a2d28f" />
   </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="Directory.Build.props" />
+  </Folder>
   <Folder Name="/Testing/">
     <Project Path="EduHub.IntegrationTests/EduHub.IntegrationTests.csproj" Id="ef9c4fc0-618a-4b3a-82f7-26e4fd07e70e" />
     <Project Path="EduHub.UnitTests/EduHub.UnitTests.csproj" Id="d672bec3-15a5-4048-a531-b7f01012c265" />
