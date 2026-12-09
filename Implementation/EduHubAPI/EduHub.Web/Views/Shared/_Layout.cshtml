@@ -21,12 +21,19 @@
             <div class="collapse navbar-collapse" id="nav">
                 <ul class="navbar-nav me-auto">
                     <li class="nav-item"><a class="nav-link" asp-controller="Courses" asp-action="Index">Courses</a></li>
+                    @if (User.IsInRole("Student"))
+                    {
+                        <li class="nav-item"><a class="nav-link" asp-controller="Enrollments" asp-action="Mine">My enrollments</a></li>
+                    }
                     @if (User.IsInRole("Instructor"))
                     {
                         <li class="nav-item"><a class="nav-link" asp-controller="Courses" asp-action="Mine">My courses</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Courses" asp-action="Create">+ Create course</a></li>
                     }
                     @if (User.IsInRole("Admin"))
                     {
+                        <li class="nav-item"><a class="nav-link" asp-controller="AdminCourses" asp-action="Pending">Course approval</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Coupons" asp-action="Index">Coupons</a></li>
                         <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Users">Users</a></li>
                         <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Settings">Settings</a></li>
                     }
@@ -62,6 +69,20 @@
     </nav>
 
     <main class="container py-3">
+        @if (TempData["Success"] is string okMsg)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                @okMsg
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+        @if (TempData["Error"] is string errMsg)
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                @errMsg
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
         @RenderBody()
     </main>
 

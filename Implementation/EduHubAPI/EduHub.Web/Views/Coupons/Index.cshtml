@@ -1,0 +1,106 @@
+@model ApiResult<Paged<CouponItem>>
+@{
+    ViewData["Title"] = "Coupons Management";
+}
+
+<div class="page-head">
+    <h2>Coupons Management</h2>
+    <p class="text-muted mb-0">Create and manage promotional discount codes.</p>
+</div>
+
+<div class="card shadow-sm p-3 mb-4">
+    <h5 class="fw-bold mb-3">Create Coupon</h5>
+    <form asp-action="Create" method="post" class="row g-2 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Code</label>
+            <input type="text" name="code" class="form-control form-control-sm" placeholder="SAVE20" required maxlength="50" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Type</label>
+            <select name="discountType" class="form-select form-select-sm">
+                <option value="0">Percentage (%)</option>
+                <option value="1">Fixed Amount</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Value</label>
+            <input type="number" step="0.01" min="0.01" name="value" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Expires At</label>
+            <input type="datetime-local" name="expiresAt" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-1">
+            <label class="form-label small fw-semibold">Max Uses</label>
+            <input type="number" min="1" name="maxUses" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-1">
+            <label class="form-label small fw-semibold">Course ID</label>
+            <input type="number" min="1" name="courseId" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-sm btn-brand">+ Create</button>
+        </div>
+    </form>
+</div>
+
+@if (!Model.Ok)
+{
+    <div class="alert alert-danger">@Model.Error</div>
+}
+else if (Model.Data!.Items.Count == 0)
+{
+    <div class="empty">
+        <h5 class="mt-2">No coupons created yet</h5>
+    </div>
+}
+else
+{
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Code</th>
+                        <th>Discount</th>
+                        <th>Usage</th>
+                        <th>Expires</th>
+                        <th>Scope</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.Data.Items)
+                    {
+                        <tr>
+                            <td class="fw-bold">@c.Code</td>
+                            <td>@(c.DiscountType == 0 ? $"{c.Value}%" : $"{c.Value:0.00}")</td>
+                            <td>@c.UsedCount / @(c.MaxUses?.ToString() ?? "∞")</td>
+                            <td>@(c.ExpiresAt?.ToString("yyyy-MM-dd") ?? "Never")</td>
+                            <td>@(c.CourseId.HasValue ? $"Course #{c.CourseId}" : "All courses")</td>
+                            <td>
+                                <span class="badge @(c.IsActive ? "bg-success" : "bg-secondary")">@(c.IsActive ? "Active" : "Inactive")</span>
+                            </td>
+                            <td class="text-end">
+                                <form asp-action="ToggleActive" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@c.Id" />
+                                    <input type="hidden" name="discountType" value="@c.DiscountType" />
+                                    <input type="hidden" name="value" value="@c.Value" />
+                                    <input type="hidden" name="expiresAt" value="@c.ExpiresAt?.ToString("o")" />
+                                    <input type="hidden" name="maxUses" value="@c.MaxUses" />
+                                    <input type="hidden" name="isActive" value="@c.IsActive" />
+                                    <input type="hidden" name="courseId" value="@c.CourseId" />
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">@(c.IsActive ? "Disable" : "Enable")</button>
+                                </form>
+                                <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline" onsubmit="return confirm('Deactivate this coupon?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

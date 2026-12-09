@@ -15,16 +15,32 @@ public class PaymentsController(ApiClient api) : Controller
         if (!result.Ok)
         {
             TempData["Error"] = result.Error ?? "Could not start checkout.";
-            return RedirectToAction("Index", "Courses");
+            return RedirectToAction("Details", "Courses", new { id = courseId });
         }
 
         if (result.Data!.EnrolledDirectly)
+        {
+            TempData["Success"] = "100% discount applied — you are now enrolled!";
             return RedirectToAction(nameof(Success));
+        }
 
         if (!string.IsNullOrWhiteSpace(result.Data.CheckoutUrl))
             return Redirect(result.Data.CheckoutUrl);
 
         return RedirectToAction(nameof(Cancel));
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> ValidateCoupon(string code, int courseId)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+            return BadRequest(new { valid = false, reason = "Enter a coupon code." });
+
+        var res = await api.ValidateCouponAsync(code, courseId);
+        if (!res.Ok)
+            return StatusCode(res.Status == 0 ? 503 : res.Status, new { valid = false, reason = res.Error });
+
+        return Json(res.Data);
     }
 
     [AllowAnonymous]

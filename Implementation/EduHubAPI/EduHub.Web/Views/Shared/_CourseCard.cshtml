@@ -4,17 +4,34 @@
     var initial = string.IsNullOrWhiteSpace(Model.Title) ? "?" : Model.Title.Substring(0, 1).ToUpper();
 }
 <div class="course-card">
-    @if (!string.IsNullOrWhiteSpace(Model.ThumbnailUrl))
-    {
-        <div class="thumb" style="background-image:url('@Model.ThumbnailUrl')"></div>
-    }
-    else
-    {
-        <div class="thumb @gradient">@initial</div>
-    }
+    <a asp-controller="Courses" asp-action="Details" asp-route-id="@Model.Id" class="text-decoration-none">
+        @if (!string.IsNullOrWhiteSpace(Model.ThumbnailUrl))
+        {
+            <div class="thumb" style="background-image:url('@Model.ThumbnailUrl')"></div>
+        }
+        else
+        {
+            <div class="thumb @gradient">@initial</div>
+        }
+    </a>
     <div class="p-3 d-flex flex-column flex-grow-1">
-        <div class="mb-2"><span class="chip">@Model.CategoryName</span></div>
-        <h5 class="fw-bold mb-1">@Model.Title</h5>
+        <div class="mb-2 d-flex justify-content-between align-items-center gap-1">
+            <span class="chip">@Model.CategoryName</span>
+            @if (Model.Status != 2)
+            {
+                var badge = Model.Status switch
+                {
+                    0 => ("bg-secondary", "Draft"),
+                    1 => ("bg-warning text-dark", "Pending"),
+                    3 => ("bg-danger", "Rejected"),
+                    _ => ("bg-success", "Published")
+                };
+                <span class="badge @badge.Item1">@badge.Item2</span>
+            }
+        </div>
+        <h5 class="fw-bold mb-1">
+            <a asp-controller="Courses" asp-action="Details" asp-route-id="@Model.Id" class="text-dark text-decoration-none">@Model.Title</a>
+        </h5>
         <p class="text-muted small line-clamp mb-3">@Model.Description</p>
         <div class="mt-auto d-flex justify-content-between align-items-center">
             <div>

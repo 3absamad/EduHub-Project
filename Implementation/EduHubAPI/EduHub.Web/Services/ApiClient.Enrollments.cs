@@ -33,6 +33,29 @@ public sealed record CouponValidationItem(
     decimal DiscountAmount,
     decimal FinalPrice);
 
+public sealed record CouponItem(
+    int Id,
+    string Code,
+    int DiscountType,
+    decimal Value,
+    DateTime? ExpiresAt,
+    int? MaxUses,
+    int UsedCount,
+    bool IsActive,
+    int? CourseId);
+
+public sealed record PaymentHistoryItem(
+    int PaymentId,
+    int EnrollmentId,
+    int CourseId,
+    string CourseTitle,
+    decimal Amount,
+    string Currency,
+    DateTime PaymentDate,
+    string PaymentMethod,
+    int Status,
+    string? CouponCode);
+
 public sealed partial class ApiClient
 {
     public Task<ApiResult<EnrollmentItem>> EnrollFreeAsync(int courseId) =>
@@ -47,6 +70,21 @@ public sealed partial class ApiClient
     public Task<ApiResult<EnrollmentStatusItem>> EnrollmentStatusAsync(int courseId) =>
         Send<EnrollmentStatusItem>(HttpMethod.Get, $"api/enrollments/courses/{courseId}/status", withToken: true);
 
+    public Task<ApiResult<List<PaymentHistoryItem>>> MyPaymentsAsync() =>
+        Send<List<PaymentHistoryItem>>(HttpMethod.Get, "api/payments/mine", withToken: true);
+
     public Task<ApiResult<CouponValidationItem>> ValidateCouponAsync(string code, int courseId) =>
         Send<CouponValidationItem>(HttpMethod.Post, "api/coupons/validate", new { code, courseId }, withToken: true);
+
+    public Task<ApiResult<Paged<CouponItem>>> CouponsAsync(int page = 1, int pageSize = 20) =>
+        Send<Paged<CouponItem>>(HttpMethod.Get, $"api/coupons?page={page}&pageSize={pageSize}", withToken: true);
+
+    public Task<ApiResult<CouponItem>> CreateCouponAsync(string code, int discountType, decimal value, DateTime? expiresAt, int? maxUses, int? courseId) =>
+        Send<CouponItem>(HttpMethod.Post, "api/coupons", new { code, discountType, value, expiresAt, maxUses, courseId }, withToken: true);
+
+    public Task<ApiResult<CouponItem>> UpdateCouponAsync(int id, int discountType, decimal value, DateTime? expiresAt, int? maxUses, bool isActive, int? courseId) =>
+        Send<CouponItem>(HttpMethod.Put, $"api/coupons/{id}", new { discountType, value, expiresAt, maxUses, isActive, courseId }, withToken: true);
+
+    public Task<ApiResult<object>> DeleteCouponAsync(int id) =>
+        Send<object>(HttpMethod.Delete, $"api/coupons/{id}", withToken: true);
 }

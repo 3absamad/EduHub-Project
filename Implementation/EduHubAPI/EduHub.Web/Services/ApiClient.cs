@@ -9,8 +9,22 @@ namespace EduHub.Web.Services;
 public sealed record AuthResponse(string Token, DateTime ExpiresAtUtc, string RefreshToken,
     DateTime RefreshTokenExpiresAtUtc, int UserId, string Email, string FullName, List<string> Roles);
 /// <summary>Course summary returned by the API.</summary>
-public sealed record Course(int Id, string Title, string Description, string? ThumbnailUrl, decimal Price,
-    string InstructorName, string CategoryName, double AverageRating, int RatingCount);
+public sealed record Course(
+    int Id,
+    string Title,
+    string Description,
+    string? ThumbnailUrl,
+    decimal Price,
+    string InstructorName,
+    string CategoryName,
+    double AverageRating,
+    int RatingCount,
+    int Status = 0,
+    string? RejectionReason = null,
+    int SubCategoryId = 0,
+    string? SubCategoryName = null,
+    int Level = 0,
+    int InstructorId = 0);
 /// <summary>Paginated API response.</summary>
 /// <typeparam name="T">The item type.</typeparam>
 public sealed record Paged<T>(List<T> Items, int Page, int PageSize, int TotalCount);
