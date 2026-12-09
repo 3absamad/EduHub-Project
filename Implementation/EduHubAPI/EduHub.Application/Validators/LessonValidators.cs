@@ -3,8 +3,15 @@ using FluentValidation;
 
 namespace EduHub.Application.Validators;
 
+/// <summary>Provides shared validation rules for lesson requests.</summary>
 internal static class LessonValidationRules
 {
+    /// <summary>Applies common lesson field rules to a lesson validator.</summary>
+    /// <typeparam name="T">The request type being validated.</typeparam>
+    /// <param name="validator">The validator receiving the rules.</param>
+    /// <param name="title">Gets the lesson title from the request.</param>
+    /// <param name="contentType">Gets the content type from the request.</param>
+    /// <param name="durationInMinutes">Gets the lesson duration from the request.</param>
     public static void ApplyCommonRules<T>(
         AbstractValidator<T> validator,
         Func<T, string> title,

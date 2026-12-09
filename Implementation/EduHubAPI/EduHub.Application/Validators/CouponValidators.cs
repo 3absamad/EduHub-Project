@@ -3,8 +3,15 @@ using FluentValidation;
 
 namespace EduHub.Application.Validators;
 
+/// <summary>Provides shared validation rules for coupon values.</summary>
 internal static class CouponValidationRules
 {
+    /// <summary>Applies discount value and usage-limit rules to a coupon validator.</summary>
+    /// <typeparam name="T">The request type being validated.</typeparam>
+    /// <param name="validator">The validator receiving the rules.</param>
+    /// <param name="discountType">Gets the discount type from the request.</param>
+    /// <param name="value">Gets the discount value from the request.</param>
+    /// <param name="maxUses">Gets the optional usage limit from the request.</param>
     public static void ApplyValueRules<T>(
         AbstractValidator<T> validator,
         Func<T, DiscountType> discountType,

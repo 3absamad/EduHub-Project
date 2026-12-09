@@ -3,8 +3,18 @@ using FluentValidation;
 
 namespace EduHub.Application.Validators;
 
+/// <summary>Provides shared validation rules for course requests.</summary>
 internal static class CourseValidationRules
 {
+    /// <summary>Applies common course field rules to a course validator.</summary>
+    /// <typeparam name="T">The request type being validated.</typeparam>
+    /// <param name="validator">The validator receiving the rules.</param>
+    /// <param name="title">Gets the course title from the request.</param>
+    /// <param name="description">Gets the course description from the request.</param>
+    /// <param name="price">Gets the course price from the request.</param>
+    /// <param name="level">Gets the course level from the request.</param>
+    /// <param name="subCategoryId">Gets the subcategory identifier from the request.</param>
+    /// <param name="thumbnailUrl">Gets the optional thumbnail URL from the request.</param>
     public static void ApplyCommonRules<T>(
         AbstractValidator<T> validator,
         Func<T, string> title,
