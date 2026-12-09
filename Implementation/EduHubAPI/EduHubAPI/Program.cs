@@ -1,4 +1,5 @@
 
+using System;
 using System.Reflection;
 using EduHub.Application;
 using EduHub.Application.Abstractions;
@@ -20,14 +21,8 @@ using Serilog;
 
 namespace EduHubAPI;
 
-/// <summary>
-/// Application entry point.
-/// </summary>
 public partial class Program
 {
-    /// <summary>
-    /// Configures and runs the EduHub API application.
-    /// </summary>
     public static void Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
@@ -61,9 +56,8 @@ public partial class Program
 
         // Current User
         builder.Services.AddHttpContextAccessor();
-        builder.Services.TryAddScoped<
-     ICurrentUserService,
-     EduHubAPI.Services.CurrentUserService>();
+        builder.Services.TryAddScoped<ICurrentUserService,
+            EduHubAPI.Services.CurrentUserService>();
 
         // Progress, Notes and Bookmarks
         builder.Services.AddScoped<IProgressService, ProgressService>();
@@ -90,25 +84,31 @@ public partial class Program
         // Swagger
         builder.Services.AddSwaggerGen(options =>
         {
-            var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
-            var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+            var xmlFile =
+                $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
+
+            var xmlPath = Path.Combine(
+                AppContext.BaseDirectory,
+                xmlFile);
 
             options.IncludeXmlComments(xmlPath);
 
-            options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-            {
-                Name = "Authorization",
-                Type = SecuritySchemeType.Http,
-                Scheme = JwtBearerDefaults.AuthenticationScheme,
-                BearerFormat = "JWT",
-                In = ParameterLocation.Header,
-                Description = "Enter your JWT token."
-            });
+            options.AddSecurityDefinition("Bearer",
+                new OpenApiSecurityScheme
+                {
+                    Name = "Authorization",
+                    Type = SecuritySchemeType.Http,
+                    Scheme = JwtBearerDefaults.AuthenticationScheme,
+                    BearerFormat = "JWT",
+                    In = ParameterLocation.Header,
+                    Description = "Enter your JWT token."
+                });
 
             options.AddSecurityRequirement(document =>
                 new OpenApiSecurityRequirement
                 {
-                    [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+                    [new OpenApiSecuritySchemeReference(
+                        "Bearer", document)] = []
                 });
         });
 
