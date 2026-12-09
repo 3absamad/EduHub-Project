@@ -11,6 +11,11 @@ namespace EduHub.Infrastructure.Services.P2;
 /// </summary>
 public sealed class AzureBlobStorage : IBlobStorage
 {
+    // Keep the emulator-compatible API version explicit. Newer Azure SDK versions
+    // can otherwise send an API version that the installed Azurite does not know.
+    private static readonly BlobClientOptions ClientOptions =
+        new(BlobClientOptions.ServiceVersion.V2021_12_02);
+
     private readonly BlobContainerClient _container;
     private readonly string _connectionString;
 
@@ -22,7 +27,7 @@ public sealed class AzureBlobStorage : IBlobStorage
         _connectionString = options.Value.ConnectionString;
         if (string.IsNullOrWhiteSpace(_connectionString))
             throw new InvalidOperationException("Azure Blob Storage connection string is not configured.");
-        _container = new BlobContainerClient(_connectionString, options.Value.Container);
+        _container = new BlobContainerClient(_connectionString, options.Value.Container, ClientOptions);
         _container.CreateIfNotExists(PublicAccessType.None);
     }
 
