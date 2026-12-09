@@ -1,3 +1,4 @@
+
 using EduHub.Application.Common;
 using EduHub.Application.Dtos.CouponDtos;
 using EduHub.Domain.Entities.CourseManagment;
@@ -9,6 +10,7 @@ using EduHub.Infrastructure.Services;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using UnitOfWork = EduHub.Infrastructure.Persistence.Repositories.UnitOfWork;
 
 namespace EduHub.UnitTests;
 

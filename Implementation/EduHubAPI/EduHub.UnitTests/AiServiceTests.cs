@@ -1,4 +1,5 @@
-﻿using EduHub.Application.Abstractions;
+
+using EduHub.Application.Abstractions;
 using EduHub.Application.Common;
 using EduHub.Application.Dtos.AiDtos;
 using EduHub.Domain.Constants;
@@ -13,6 +14,7 @@ using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Moq;
+using UnitOfWork = EduHub.Infrastructure.Persistence.Repositories.UnitOfWork;
 
 namespace EduHub.UnitTests;
 

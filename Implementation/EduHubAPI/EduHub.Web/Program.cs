@@ -1,46 +1,80 @@
+
 using EduHub.Web.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
-namespace EduHub.Web
+namespace EduHub.Web;
+
+public class Program
 {
-    public class Program
+    public static void Main(string[] args)
     {
-        public static void Main(string[] args)
+        var builder = WebApplication.CreateBuilder(args);
+
+        builder.Services.AddControllersWithViews();
+        builder.Services.AddHttpContextAccessor();
+
+        // Main API Client
+        builder.Services.AddHttpClient<ApiClient>(client =>
+            client.BaseAddress = new Uri(
+                builder.Configuration["Api:BaseUrl"]!));
+
+        // Categories and Auth API Clients
+        builder.Services.AddHttpClient("EduHubApi", client =>
         {
-            var builder = WebApplication.CreateBuilder(args);
+            var baseUrl = builder.Configuration["ApiSettings:BaseUrl"];
+            client.BaseAddress = new Uri(baseUrl!);
+        });
 
-            builder.Services.AddControllersWithViews();
-            builder.Services.AddHttpContextAccessor();
-            builder.Services.AddHttpClient<ApiClient>(c =>
-                c.BaseAddress = new Uri(builder.Configuration["Api:BaseUrl"]!));
+        builder.Services.AddScoped<ApiClientCategories>();
+        builder.Services.AddScoped<AuthApiClient>();
 
-            builder.Services.AddScoped<AuthCookieEvents>();
-            builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-                .AddCookie(o =>
-                {
-                    o.Cookie.Name = "eduhub.auth";
-                    o.LoginPath = "/Account/Login";
-                    o.AccessDeniedPath = "/Account/AccessDenied";
-                    o.ExpireTimeSpan = TimeSpan.FromDays(15);
-                    o.SlidingExpiration = false;
-                    o.EventsType = typeof(AuthCookieEvents);
-                });
+        // Session
+        builder.Services.AddDistributedMemoryCache();
 
-            var app = builder.Build();
+        builder.Services.AddSession(options =>
+        {
+            options.IdleTimeout = TimeSpan.FromMinutes(30);
+            options.Cookie.HttpOnly = true;
+            options.Cookie.IsEssential = true;
+        });
 
-            if (!app.Environment.IsDevelopment())
+        // Cookie Authentication
+        builder.Services.AddScoped<AuthCookieEvents>();
+
+        builder.Services
+            .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+            .AddCookie(options =>
             {
-                app.UseExceptionHandler("/Home/Error");
-                app.UseHsts();
-            }
+                options.Cookie.Name = "eduhub.auth";
+                options.LoginPath = "/Account/Login";
+                options.AccessDeniedPath = "/Account/AccessDenied";
+                options.ExpireTimeSpan = TimeSpan.FromDays(15);
+                options.SlidingExpiration = false;
+                options.EventsType = typeof(AuthCookieEvents);
+            });
 
-            app.UseHttpsRedirection();
-            app.UseRouting();
-            app.UseAuthentication();
-            app.UseAuthorization();
-            app.MapStaticAssets();
-            app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}").WithStaticAssets();
-            app.Run();
+        var app = builder.Build();
+
+        if (!app.Environment.IsDevelopment())
+        {
+            app.UseExceptionHandler("/Home/Error");
+            app.UseHsts();
         }
+
+        app.UseHttpsRedirection();
+        app.UseRouting();
+
+        app.UseSession();
+        app.UseAuthentication();
+        app.UseAuthorization();
+
+        app.MapStaticAssets();
+
+        app.MapControllerRoute(
+            name: "default",
+            pattern: "{controller=Home}/{action=Index}/{id?}")
+            .WithStaticAssets();
+
+        app.Run();
     }
 }

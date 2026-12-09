@@ -1,0 +1,8 @@
+
+<Project>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'EduHubAPI'">
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningsAsErrors>$(WarningsAsErrors);CS1591</WarningsAsErrors>
+  </PropertyGroup>
+</Project>
