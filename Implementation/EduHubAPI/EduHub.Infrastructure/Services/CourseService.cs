@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace EduHub.Infrastructure.Services;
 
 /// <summary>Unit-of-Work backed implementation of <see cref="ICourseService"/>.</summary>
-public sealed class CourseService(IUnitOfWork unitOfWork, ICurrentUserService currentUser) : ICourseService
+public sealed class CourseService(IUnitOfWork unitOfWork, ICurrentUserService currentUser, IBlobStorage blobStorage, IEnrollmentAccess enrollmentAccess) : ICourseService
 {
     /// <inheritdoc />
     public async Task<Result<PagedList<GetCourseResponse>>> SearchAsync(CourseFilterRequest filter, CancellationToken ct = default)
@@ -81,6 +81,18 @@ public sealed class CourseService(IUnitOfWork unitOfWork, ICurrentUserService cu
 
         if (course is null || !CourseAccessHelper.CanViewCourse(course.Status, course.InstructorId, currentUser))
             return Result<GetCourseDetailsResponse>.Fail(Errors.Course.NotFound);
+
+        var hasContentAccess = await enrollmentAccess.HasContentAccessAsync(id, ct);
+        if (!hasContentAccess)
+        {
+            var safeSections = course.Sections.Select(section => section with
+            {
+                Lessons = section.Lessons.Select(lesson => lesson.IsPreview
+                    ? lesson
+                    : lesson with { ContentText = null, TranscriptText = null }).ToList()
+            }).ToList();
+            course = course with { Sections = safeSections };
+        }
 
         return Result<GetCourseDetailsResponse>.Success(course);
     }
@@ -245,6 +257,13 @@ public sealed class CourseService(IUnitOfWork unitOfWork, ICurrentUserService cu
 
         if (await unitOfWork.Repository<Enrollment>().Query().AnyAsync(e => e.CourseId == id, ct))
             return Result.Fail(Errors.Course.CannotDeleteWithEnrollments);
+
+        var videoNames = await unitOfWork.Repository<Lesson>().Query()
+            .Where(l => l.Module.CourseId == id && l.VideoBlobName != null)
+            .Select(l => l.VideoBlobName!)
+            .ToListAsync(ct);
+        foreach (var blobName in videoNames)
+            await blobStorage.DeleteIfExistsAsync(blobName, ct);
 
         courseRepo.Remove(course);
         await unitOfWork.SaveChangesAsync(ct);

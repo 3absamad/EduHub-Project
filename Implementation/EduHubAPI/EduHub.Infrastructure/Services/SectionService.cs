@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace EduHub.Infrastructure.Services;
 
 /// <summary>Unit-of-Work backed implementation of <see cref="ISectionService"/>.</summary>
-public sealed class SectionService(IUnitOfWork unitOfWork, ICurrentUserService currentUser) : ISectionService
+public sealed class SectionService(IUnitOfWork unitOfWork, ICurrentUserService currentUser, IBlobStorage blobStorage, IEnrollmentAccess enrollmentAccess) : ISectionService
 {
     /// <inheritdoc />
     public async Task<Result<IReadOnlyList<GetSectionResponse>>> GetAllByCourseAsync(int courseId, CancellationToken ct = default)
@@ -18,7 +18,7 @@ public sealed class SectionService(IUnitOfWork unitOfWork, ICurrentUserService c
         var courseInfo = await unitOfWork.Repository<Course>()
             .Query()
             .Where(c => c.Id == courseId)
-            .Select(c => new { c.Status, c.InstructorId })
+            .Select(c => new { c.Status, c.InstructorId, c.Id })
             .FirstOrDefaultAsync(ct);
 
         if (courseInfo is null || !CourseAccessHelper.CanViewCourse(courseInfo.Status, courseInfo.InstructorId, currentUser))
@@ -30,6 +30,15 @@ public sealed class SectionService(IUnitOfWork unitOfWork, ICurrentUserService c
             .OrderBy(m => m.OrderIndex)
             .Select(CourseMappings.ToSectionResponse)
             .ToListAsync(ct);
+
+        var hasContentAccess = await enrollmentAccess.HasContentAccessAsync(courseId, ct);
+        if (!hasContentAccess)
+            sections = sections.Select(section => section with
+            {
+                Lessons = section.Lessons.Select(lesson => lesson.IsPreview
+                    ? lesson
+                    : lesson with { ContentText = null, TranscriptText = null }).ToList()
+            }).ToList();
 
         return Result<IReadOnlyList<GetSectionResponse>>.Success(sections);
     }
@@ -44,6 +53,7 @@ public sealed class SectionService(IUnitOfWork unitOfWork, ICurrentUserService c
             {
                 m.Course.Status,
                 m.Course.InstructorId,
+                m.CourseId,
                 Section = new GetSectionResponse(
                     m.Id,
                     m.CourseId,
@@ -69,7 +79,11 @@ public sealed class SectionService(IUnitOfWork unitOfWork, ICurrentUserService c
         if (data is null || !CourseAccessHelper.CanViewCourse(data.Status, data.InstructorId, currentUser))
             return Result<GetSectionResponse>.Fail(Errors.Section.NotFound);
 
-        return Result<GetSectionResponse>.Success(data.Section);
+        var hasContentAccess = await enrollmentAccess.HasContentAccessAsync(data.CourseId, ct);
+        var section = !hasContentAccess
+            ? data.Section with { Lessons = data.Section.Lessons.Select(lesson => lesson.IsPreview ? lesson : lesson with { ContentText = null, TranscriptText = null }).ToList() }
+            : data.Section;
+        return Result<GetSectionResponse>.Success(section);
     }
 
     /// <inheritdoc />
@@ -199,6 +213,13 @@ public sealed class SectionService(IUnitOfWork unitOfWork, ICurrentUserService c
 
         if (CourseAccessHelper.CheckOwnership(instructorId, currentUser) is { } authError)
             return Result.Fail(authError);
+
+        var videoNames = await unitOfWork.Repository<Lesson>().Query()
+            .Where(l => l.ModuleId == sectionId && l.VideoBlobName != null)
+            .Select(l => l.VideoBlobName!)
+            .ToListAsync(ct);
+        foreach (var blobName in videoNames)
+            await blobStorage.DeleteIfExistsAsync(blobName, ct);
 
         moduleRepo.Remove(section);
         await unitOfWork.SaveChangesAsync(ct);

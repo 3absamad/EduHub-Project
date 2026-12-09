@@ -1,12 +1,14 @@
 
+using System;
 using System.Reflection;
 using EduHub.Application;
 using EduHub.Application.Abstractions;
 using EduHub.Application.Services;
 using EduHub.Infrastructure.Auth;
-using EduHub.Infrastructure.Persistence;
 using EduHub.Infrastructure.PDF;
+using EduHub.Infrastructure.Persistence;
 using EduHub.Infrastructure.Services;
+using EduHub.Infrastructure.Services.P2;
 using EduHub.Infrastructure.Storage;
 using EduHubAPI.Common;
 using EduHubAPI.Filters;
@@ -45,13 +47,15 @@ public partial class Program
             .AddAdminModule()
             .AddRateLimiting();
 
+        // Person 2 services
+        builder.Services.AddP2Module(builder.Configuration);
+
         // Seeders
         DbSeeder.Register(builder.Services);
         AiDevSeeder.Register(builder.Services);
 
         // Current User
         builder.Services.AddHttpContextAccessor();
-
         builder.Services.TryAddScoped<ICurrentUserService,
             EduHubAPI.Services.CurrentUserService>();
 
@@ -67,10 +71,9 @@ public partial class Program
         // Categories - Person 1
         builder.Services.AddScoped<ICategoryService, CategoryService>();
 
-        // Notifications and Analytics - Person 5
+        // Notifications
+        builder.Services.AddScoped<INotificationService, NotificationService>();
         builder.Services.AddScoped<INotificationQueryService, NotificationQueryService>();
-        builder.Services.AddScoped<IAnnouncementService, AnnouncementService>();
-        builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 
         // Controllers and Validation
         builder.Services.AddControllers(options =>

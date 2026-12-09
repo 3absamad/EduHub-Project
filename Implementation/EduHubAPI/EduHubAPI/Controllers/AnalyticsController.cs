@@ -1,58 +1,59 @@
-﻿using EduHub.Application.Abstractions;
+
+using EduHub.Application.Services;
+using EduHub.Domain.Constants;
 using EduHubAPI.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
 
 namespace EduHubAPI.Controllers;
 
 /// <summary>
-/// Aggregated analytics for instructors (their own courses) and admins (platform-wide).
+/// Exposes role-protected analytics endpoints.
 /// </summary>
 [ApiController]
 [Route("api/analytics")]
 [Authorize]
-public class AnalyticsController : ControllerBase
+public sealed class AnalyticsController(IAnalyticsService service) : ControllerBase
 {
-    private readonly IAnalyticsService _analytics;
-
-    public AnalyticsController(IAnalyticsService analytics)
-    {
-        _analytics = analytics;
-    }
-
-    private int CurrentUserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-
     /// <summary>
-    /// Returns analytics for the current instructor's own courses, optionally filtered by
-    /// a single course and/or a date range.
+    /// Returns analytics for the signed-in instructor.
     /// </summary>
+    /// <param name="courseId">Optional course identifier.</param>
+    /// <param name="from">Optional start date.</param>
+    /// <param name="to">Optional end date.</param>
+    /// <param name="ct">Cancellation token.</param>
     [HttpGet("instructor")]
-    public async Task<IActionResult> GetInstructorAnalytics(
+    [Authorize(Roles = Roles.Instructor)]
+    public async Task<IActionResult> Instructor(
         [FromQuery] int? courseId,
-        [FromQuery] DateTime? from, [FromQuery] DateTime? to, CancellationToken ct)
+        [FromQuery] DateTime? from,
+        [FromQuery] DateTime? to,
+        CancellationToken ct)
     {
-        var result = await _analytics.GetInstructorAnalyticsAsync(CurrentUserId, courseId, from, to, ct);
+        var result = await service.GetInstructorAsync(courseId, from, to, ct);
 
-        if (!result.IsSuccess)
-            return result.ToProblem();
-
-        return Ok(result.Value);
+        return result.IsSuccess
+            ? Ok(result.Value)
+            : result.ToProblem();
     }
 
     /// <summary>
-    /// Returns platform-wide analytics for the admin dashboard, optionally filtered by a date range.
+    /// Returns platform analytics to an administrator.
     /// </summary>
+    /// <param name="from">Optional start date.</param>
+    /// <param name="to">Optional end date.</param>
+    /// <param name="ct">Cancellation token.</param>
     [HttpGet("admin")]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> GetAdminAnalytics(
-        [FromQuery] DateTime? from, [FromQuery] DateTime? to, CancellationToken ct)
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<IActionResult> Admin(
+        [FromQuery] DateTime? from,
+        [FromQuery] DateTime? to,
+        CancellationToken ct)
     {
-        var result = await _analytics.GetAdminAnalyticsAsync(from, to, ct);
+        var result = await service.GetAdminAsync(from, to, ct);
 
-        if (!result.IsSuccess)
-            return result.ToProblem();
-
-        return Ok(result.Value);
+        return result.IsSuccess
+            ? Ok(result.Value)
+            : result.ToProblem();
     }
 }

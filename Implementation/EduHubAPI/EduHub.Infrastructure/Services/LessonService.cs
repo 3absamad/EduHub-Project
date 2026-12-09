@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace EduHub.Infrastructure.Services;
 
 /// <summary>Unit-of-Work backed implementation of <see cref="ILessonService"/>.</summary>
-public sealed class LessonService(IUnitOfWork unitOfWork, ICurrentUserService currentUser) : ILessonService
+public sealed class LessonService(IUnitOfWork unitOfWork, ICurrentUserService currentUser, IEnrollmentAccess enrollmentAccess, IBlobStorage blobStorage) : ILessonService
 {
     /// <inheritdoc />
     public async Task<Result<IReadOnlyList<GetLessonResponse>>> GetAllBySectionAsync(int sectionId, CancellationToken ct = default)
@@ -17,7 +17,7 @@ public sealed class LessonService(IUnitOfWork unitOfWork, ICurrentUserService cu
         var sectionInfo = await unitOfWork.Repository<Module>()
             .Query()
             .Where(m => m.Id == sectionId)
-            .Select(m => new { m.Course.Status, m.Course.InstructorId })
+            .Select(m => new { m.Course.Status, m.Course.InstructorId, m.CourseId })
             .FirstOrDefaultAsync(ct);
 
         if (sectionInfo is null || !CourseAccessHelper.CanViewCourse(sectionInfo.Status, sectionInfo.InstructorId, currentUser))
@@ -27,10 +27,14 @@ public sealed class LessonService(IUnitOfWork unitOfWork, ICurrentUserService cu
             .Query()
             .Where(l => l.ModuleId == sectionId)
             .OrderBy(l => l.OrderIndex)
-            .Select(CourseMappings.ToLessonResponseExpr)
+            .Select(l => new { Response = new GetLessonResponse(l.Id,l.ModuleId,l.Title,l.ContentType,l.DurationInMinutes,l.OrderIndex,l.IsPreview,!string.IsNullOrEmpty(l.VideoBlobName),l.ContentText,l.TranscriptText), l.Module.CourseId, l.IsPreview })
             .ToListAsync(ct);
 
-        return Result<IReadOnlyList<GetLessonResponse>>.Success(lessons);
+        var hasAccess = await enrollmentAccess.HasContentAccessAsync(sectionInfo.CourseId, ct);
+        var responses = lessons.Select(x => !x.IsPreview && !hasAccess
+            ? x.Response with { ContentText = null, TranscriptText = null }
+            : x.Response).ToList();
+        return Result<IReadOnlyList<GetLessonResponse>>.Success(responses);
     }
 
     /// <inheritdoc />
@@ -43,6 +47,8 @@ public sealed class LessonService(IUnitOfWork unitOfWork, ICurrentUserService cu
             {
                 l.Module.Course.Status,
                 l.Module.Course.InstructorId,
+                l.Module.CourseId,
+                l.IsPreview,
                 Lesson = new GetLessonResponse(
                     l.Id,
                     l.ModuleId,
@@ -60,7 +66,11 @@ public sealed class LessonService(IUnitOfWork unitOfWork, ICurrentUserService cu
         if (data is null || !CourseAccessHelper.CanViewCourse(data.Status, data.InstructorId, currentUser))
             return Result<GetLessonResponse>.Fail(Errors.Lesson.NotFound);
 
-        return Result<GetLessonResponse>.Success(data.Lesson);
+        var hasAccess = await enrollmentAccess.HasContentAccessAsync(data.CourseId, ct);
+        var response = !data.IsPreview && !hasAccess
+            ? data.Lesson with { ContentText = null, TranscriptText = null }
+            : data.Lesson;
+        return Result<GetLessonResponse>.Success(response);
     }
 
     /// <inheritdoc />
@@ -184,6 +194,9 @@ public sealed class LessonService(IUnitOfWork unitOfWork, ICurrentUserService cu
 
         if (CourseAccessHelper.CheckOwnership(instructorId, currentUser) is { } authError)
             return Result.Fail(authError);
+
+        if (!string.IsNullOrWhiteSpace(lesson.VideoBlobName))
+            await blobStorage.DeleteIfExistsAsync(lesson.VideoBlobName, ct);
 
         lessonRepo.Remove(lesson);
         await unitOfWork.SaveChangesAsync(ct);
