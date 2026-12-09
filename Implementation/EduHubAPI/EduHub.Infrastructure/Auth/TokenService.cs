@@ -9,8 +9,10 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace EduHub.Infrastructure.Auth;
 
+/// <summary>Creates signed JWT access tokens.</summary>
 public sealed class TokenService(IOptions<JwtOptions> options) : ITokenService
 {
+    /// <inheritdoc />
     public string CreateToken(User user, IList<string> roles)
     {
         var jwt = options.Value;

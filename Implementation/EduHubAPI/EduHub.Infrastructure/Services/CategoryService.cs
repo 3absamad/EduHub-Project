@@ -8,16 +8,20 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EduHub.Infrastructure.Services
 {
+    /// <summary>Manages course categories and subcategories.</summary>
     public class CategoryService : ICategoryService
     {
         private readonly IUnitOfWork _unitOfWork;
 
+        /// <summary>Initializes the category service.</summary>
+        /// <param name="unitOfWork">The unit-of-work instance.</param>
         public CategoryService(IUnitOfWork unitOfWork)
         {
             _unitOfWork = unitOfWork;
         }
 
         // Get all categories with their subcategories
+        /// <inheritdoc />
         public async Task<IReadOnlyList<CategoryDto>> GetAllCategoriesAsync(
             CancellationToken ct = default)
         {
@@ -41,6 +45,7 @@ namespace EduHub.Infrastructure.Services
         }
 
         // Get category by ID
+        /// <inheritdoc />
         public async Task<CategoryDto> GetCategoryByIdAsync(
             int categoryId,
             CancellationToken ct = default)
@@ -69,6 +74,7 @@ namespace EduHub.Infrastructure.Services
         }
 
         // Create category
+        /// <inheritdoc />
         public async Task<int> CreateCategoryAsync(
             CreateCategoryDto dto,
             CancellationToken ct = default)
@@ -98,6 +104,7 @@ namespace EduHub.Infrastructure.Services
         }
 
         // Update category
+        /// <inheritdoc />
         public async Task UpdateCategoryAsync(
             int categoryId,
             UpdateCategoryDto dto,
@@ -131,6 +138,7 @@ namespace EduHub.Infrastructure.Services
         }
 
         // Delete category
+        /// <inheritdoc />
         public async Task DeleteCategoryAsync(
             int categoryId,
             CancellationToken ct = default)
@@ -147,6 +155,7 @@ namespace EduHub.Infrastructure.Services
         }
 
         // Create subcategory
+        /// <inheritdoc />
         public async Task<int> CreateSubCategoryAsync(
             int categoryId,
             CreateSubCategoryDto dto,
@@ -188,6 +197,7 @@ namespace EduHub.Infrastructure.Services
         }
 
         // Update subcategory
+        /// <inheritdoc />
         public async Task UpdateSubCategoryAsync(
             int subCategoryId,
             UpdateSubCategoryDto dto,
@@ -221,6 +231,7 @@ namespace EduHub.Infrastructure.Services
         }
 
         // Delete subcategory
+        /// <inheritdoc />
         public async Task DeleteSubCategoryAsync(
             int subCategoryId,
             CancellationToken ct = default)

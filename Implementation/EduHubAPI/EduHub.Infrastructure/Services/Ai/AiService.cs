@@ -1,4 +1,4 @@
-﻿using EduHub.Application.Abstractions;
+using EduHub.Application.Abstractions;
 using EduHub.Application.Common;
 using EduHub.Application.Dtos.AiDtos;
 using EduHub.Application.Persistence;
@@ -11,6 +11,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EduHub.Infrastructure.Services.Ai;
 
+/// <summary>Provides AI-powered lesson summaries, course questions, and support questions.</summary>
+/// <param name="uow">The unit-of-work instance.</param>
+/// <param name="user">The current-user service.</param>
+/// <param name="ai">The configured AI client.</param>
 public sealed class AiService(IUnitOfWork uow, ICurrentUserService user, IAiClient ai) : IAiService
 {
     private const string CourseFallback = "The available course materials don't contain enough information to answer that.";
@@ -31,6 +35,7 @@ public sealed class AiService(IUnitOfWork uow, ICurrentUserService user, IAiClie
 
     // ───────────── summary ─────────────
 
+    /// <inheritdoc />
     public async Task<Result<LessonSummaryResponse>> SummarizeLessonAsync(int lessonId, CancellationToken ct = default)
     {
         var lesson = await FindLessonAsync(lessonId, ct);
@@ -62,6 +67,7 @@ public sealed class AiService(IUnitOfWork uow, ICurrentUserService user, IAiClie
         return Result<LessonSummaryResponse>.Success(ToResponse(summary));
     }
 
+    /// <inheritdoc />
     public async Task<Result<LessonSummaryResponse>> GetSummaryAsync(int lessonId, CancellationToken ct = default)
     {
         var lesson = await FindLessonAsync(lessonId, ct);
@@ -77,6 +83,7 @@ public sealed class AiService(IUnitOfWork uow, ICurrentUserService user, IAiClie
 
     // ───────────── ask ─────────────
 
+    /// <inheritdoc />
     public async Task<Result<AskResponse>> AskCourseAsync(int courseId, AskRequest request, CancellationToken ct = default)
     {
         var access = await CheckCourseAsync(courseId, ct);
@@ -98,6 +105,7 @@ public sealed class AiService(IUnitOfWork uow, ICurrentUserService user, IAiClie
         return Result<AskResponse>.Success(await AnswerAsync(request.Question, passages, CourseFallback, ct));
     }
 
+    /// <inheritdoc />
     public async Task<Result<AskResponse>> SupportAskAsync(AskRequest request, CancellationToken ct = default)
     {
         var limited = await ReserveAsync("SupportChat", ct);
@@ -115,6 +123,7 @@ public sealed class AiService(IUnitOfWork uow, ICurrentUserService user, IAiClie
         return Result<AskResponse>.Success(await AnswerAsync(request.Question, passages, SupportFallback, ct));
     }
 
+    /// <inheritdoc />
     public async Task<Result<AiUsageResponse>> GetUsageAsync(CancellationToken ct = default)
     {
         if (user.UserId is not { } uid) return Fail<AiUsageResponse>(ErrorType.Unauthorized, "Authentication is required.");

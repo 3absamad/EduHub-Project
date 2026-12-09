@@ -1,4 +1,4 @@
-﻿using System.Net.Http.Json;
+using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using EduHub.Application.Abstractions;
@@ -7,8 +7,13 @@ using Microsoft.Extensions.Logging;
 
 namespace EduHub.Infrastructure.Services.Ai;
 
+/// <summary>Provides Google Gemini text generation through HTTP.</summary>
+/// <param name="http">The configured HTTP client.</param>
+/// <param name="config">The application configuration.</param>
+/// <param name="logger">The client logger.</param>
 public sealed class GeminiClient(HttpClient http, IConfiguration config, ILogger<GeminiClient> logger) : IAiClient
 {
+    /// <inheritdoc />
     public async Task<string?> GenerateAsync(string system, string prompt, CancellationToken ct)
     {
         var key = config["Ai:ApiKey"];

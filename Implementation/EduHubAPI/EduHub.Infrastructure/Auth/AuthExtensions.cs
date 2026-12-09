@@ -1,4 +1,4 @@
-﻿using EduHub.Application.Auth;
+using EduHub.Application.Auth;
 using EduHub.Domain.Entities.UserManagment;
 using EduHub.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -11,8 +11,12 @@ using System.Text;
 
 namespace EduHub.Infrastructure.Auth;
 
+/// <summary>Provides dependency-injection registration for authentication services.</summary>
 public static class AuthExtensions
 {
+    /// <summary>Registers Identity, JWT authentication, authorization, and token services.</summary>
+    /// <param name="services">The application service collection.</param>
+    /// <returns>The configured service collection.</returns>
     public static IServiceCollection AddAuthModule(this IServiceCollection services)
     {
         services.AddOptions<JwtOptions>().BindConfiguration("Jwt");

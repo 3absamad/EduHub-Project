@@ -1,37 +1,53 @@
-﻿using System.Net.Http.Headers;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 
 namespace EduHub.Web.Services;
 
+/// <summary>Authentication response returned by the API.</summary>
 public sealed record AuthResponse(string Token, DateTime ExpiresAtUtc, string RefreshToken,
     DateTime RefreshTokenExpiresAtUtc, int UserId, string Email, string FullName, List<string> Roles);
+/// <summary>Course summary returned by the API.</summary>
 public sealed record Course(int Id, string Title, string Description, string? ThumbnailUrl, decimal Price,
     string InstructorName, string CategoryName, double AverageRating, int RatingCount);
+/// <summary>Paginated API response.</summary>
+/// <typeparam name="T">The item type.</typeparam>
 public sealed record Paged<T>(List<T> Items, int Page, int PageSize, int TotalCount);
+/// <summary>Represents an API operation result.</summary>
+/// <typeparam name="T">The response data type.</typeparam>
 public sealed record ApiResult<T>(int Status, T? Data, string? Error)
 {
+    /// <summary>Gets a value indicating whether the request succeeded.</summary>
     public bool Ok => Status is >= 200 and < 300;
 }
 
+/// <summary>Client for calling the EduHub API from the web application.</summary>
+/// <param name="http">The HTTP client.</param>
+/// <param name="accessor">The current HTTP context accessor.</param>
 public sealed partial class ApiClient(HttpClient http, IHttpContextAccessor accessor)
 {
+    /// <summary>Authenticates a user.</summary>
     public Task<ApiResult<AuthResponse>> LoginAsync(string email, string password) =>
         Send<AuthResponse>(HttpMethod.Post, "api/auth/login", new { email, password });
 
+    /// <summary>Registers a new user.</summary>
     public Task<ApiResult<AuthResponse>> RegisterAsync(string firstName, string lastName, string email, string password, string role) =>
         Send<AuthResponse>(HttpMethod.Post, "api/auth/register", new { email, password, firstName, lastName, role });
 
+    /// <summary>Refreshes an access token.</summary>
     public Task<ApiResult<AuthResponse>> RefreshAsync(string refreshToken) =>
         Send<AuthResponse>(HttpMethod.Post, "api/auth/refresh", new { refreshToken });
 
+    /// <summary>Logs out a user using a refresh token.</summary>
     public Task<ApiResult<object>> LogoutAsync(string refreshToken) =>
         Send<object>(HttpMethod.Post, "api/auth/logout", new { refreshToken });
 
+    /// <summary>Gets a paginated list of courses.</summary>
     public Task<ApiResult<Paged<Course>>> CoursesAsync() =>
         Send<Paged<Course>>(HttpMethod.Get, "api/courses");
 
+    /// <summary>Gets courses owned by the current instructor.</summary>
     public Task<ApiResult<List<Course>>> MyCoursesAsync() =>
         Send<List<Course>>(HttpMethod.Get, "api/courses/mine", withToken: true);
 

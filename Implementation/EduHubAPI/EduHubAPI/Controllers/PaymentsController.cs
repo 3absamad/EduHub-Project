@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace EduHubAPI.Controllers;
 
 /// <summary>Endpoints for Stripe Checkout, webhook processing, and payment history.</summary>
+/// <param name="paymentService">The payment service.</param>
 [ApiController]
 [Route("api/payments")]
 [Authorize]

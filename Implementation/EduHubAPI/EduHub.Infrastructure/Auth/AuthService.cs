@@ -1,4 +1,4 @@
-﻿using EduHub.Application.Auth;
+using EduHub.Application.Auth;
 using EduHub.Application.Common;
 using EduHub.Domain.Constants;
 using EduHub.Domain.Entities.UserManagment;
@@ -11,9 +11,17 @@ using System.Security.Cryptography;
 using System.Text;
 namespace EduHub.Infrastructure.Auth;
 
+/// <summary>Provides user registration, authentication, token refresh, and logout operations.</summary>
+/// <param name="users">The ASP.NET Core Identity user manager.</param>
+/// <param name="signInManager">The ASP.NET Core Identity sign-in manager.</param>
+/// <param name="db">The application database context.</param>
+/// <param name="tokens">The access-token service.</param>
+/// <param name="jwt">The JWT configuration options.</param>
+/// <param name="logger">The service logger.</param>
 public class AuthService(UserManager<User> users, SignInManager<User> signInManager, AppDbContext db, ITokenService tokens,
                         IOptions<JwtOptions> jwt, ILogger<AuthService> logger) : IAuthService
 {
+    /// <inheritdoc />
     public async Task<Result<AuthResponse>> RegisterAsync(RegisterRequest request, CancellationToken ct)
     {
         if (request.Role is not (Roles.Student or Roles.Instructor))
@@ -48,6 +56,7 @@ public class AuthService(UserManager<User> users, SignInManager<User> signInMana
         return Result<AuthResponse>.Success(await IssueAsync(user, ct));
     }
 
+    /// <inheritdoc />
     public async Task<Result<AuthResponse>> LoginAsync(LoginRequest request, CancellationToken ct)
     {
         const string invalidCredentialsMessage = "Invalid email or password";
@@ -74,6 +83,7 @@ public class AuthService(UserManager<User> users, SignInManager<User> signInMana
         return Result<AuthResponse>.Success(await IssueAsync(user, ct));
     }
 
+    /// <inheritdoc />
     public async Task<Result<AuthResponse>> RefreshAsync(RefreshTokenRequest request, CancellationToken ct)
     {
         var hash = Hash(request.RefreshToken);
@@ -106,6 +116,7 @@ public class AuthService(UserManager<User> users, SignInManager<User> signInMana
         return Result<AuthResponse>.Success(await IssueAsync(user, ct));
     }
 
+    /// <inheritdoc />
     public async Task<Result> LogoutAsync(RefreshTokenRequest request, CancellationToken ct)
     {
         var hash = Hash(request.RefreshToken);

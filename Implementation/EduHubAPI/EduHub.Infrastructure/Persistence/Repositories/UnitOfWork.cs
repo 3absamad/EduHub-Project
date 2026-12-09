@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace EduHub.Infrastructure.Persistence.Repositories;
 
 /// <summary>Entity Framework Core Unit of Work coordinating repositories and transactions.</summary>
+/// <param name="dbContext">The application database context.</param>
 public sealed class UnitOfWork(AppDbContext dbContext) : IUnitOfWork, IAsyncDisposable
 {
     private readonly ConcurrentDictionary<Type, object> _repositories = new();

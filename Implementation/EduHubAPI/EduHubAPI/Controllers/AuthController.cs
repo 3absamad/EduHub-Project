@@ -1,4 +1,4 @@
-﻿using EduHub.Application.Auth;
+using EduHub.Application.Auth;
 using EduHubAPI.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -11,6 +11,7 @@ namespace EduHubAPI.Controllers
     /// <summary>
     /// Registration, login, token refresh and logout.
     /// </summary>
+    /// <param name="auth">The authentication service.</param>
     [Route("api/[controller]")]
     [ApiController]
     public class AuthController(IAuthService auth) : ControllerBase

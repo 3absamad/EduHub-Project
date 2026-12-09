@@ -1,4 +1,4 @@
-﻿using EduHub.Application.Abstractions;
+using EduHub.Application.Abstractions;
 using EduHub.Application.Common;
 using EduHub.Application.Dtos.AnalyticsDtos;
 using EduHub.Infrastructure.Persistence;
@@ -15,6 +15,8 @@ public class AnalyticsService : IAnalyticsService
 {
     private readonly AppDbContext _db;
 
+    /// <summary>Initializes the analytics service.</summary>
+    /// <param name="db">The application database context.</param>
     public AnalyticsService(AppDbContext db)
     {
         _db = db;

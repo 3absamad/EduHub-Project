@@ -11,6 +11,8 @@ namespace EduHub.Infrastructure.Storage
     {
         private readonly string _storagePath;
 
+        /// <summary>Initializes local certificate storage under the application content root.</summary>
+        /// <param name="environment">The hosting environment.</param>
         public LocalCertificateFileStorage(IWebHostEnvironment environment)
         {
             _storagePath = Path.Combine(
@@ -20,6 +22,11 @@ namespace EduHub.Infrastructure.Storage
             Directory.CreateDirectory(_storagePath);
         }
 
+        /// <summary>Saves certificate bytes to local storage.</summary>
+        /// <param name="fileName">The requested file name.</param>
+        /// <param name="fileContent">The certificate file content.</param>
+        /// <param name="ct">A token for cancelling the operation.</param>
+        /// <returns>The safe stored file name.</returns>
         public async Task<string> SaveAsync(
             string fileName,
             byte[] fileContent,
@@ -33,6 +40,10 @@ namespace EduHub.Infrastructure.Storage
             return safeFileName;
         }
 
+        /// <summary>Loads certificate bytes from local storage.</summary>
+        /// <param name="fileName">The stored file name.</param>
+        /// <param name="ct">A token for cancelling the operation.</param>
+        /// <returns>The certificate file content.</returns>
         public async Task<byte[]> GetAsync(
             string fileName,
             CancellationToken ct = default)

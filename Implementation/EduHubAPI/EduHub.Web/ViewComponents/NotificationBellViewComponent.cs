@@ -1,11 +1,15 @@
-﻿using EduHub.Web.Services;
+using EduHub.Web.Services;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace EduHub.Web.ViewComponents;
 
+/// <summary>Displays the current user's unread notification count.</summary>
+/// <param name="api">The API client.</param>
 public sealed class NotificationBellViewComponent(ApiClient api) : ViewComponent
 {
+    /// <summary>Loads the unread notification count for the current user.</summary>
+    /// <returns>The view component result.</returns>
     public async Task<IViewComponentResult> InvokeAsync()
     {
         var userIdText = UserClaimsPrincipal.FindFirstValue(ClaimTypes.NameIdentifier);

@@ -1,4 +1,4 @@
-﻿using EduHub.Application.Common;
+using EduHub.Application.Common;
 using EduHub.Application.Dtos.AiDtos;
 using EduHub.Application.Persistence;
 using EduHub.Application.Services;
@@ -7,13 +7,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EduHub.Infrastructure.Services.Ai;
 
+/// <summary>Manages support documents used by the AI assistant.</summary>
+/// <param name="uow">The unit-of-work instance.</param>
 public sealed class SupportDocumentService(IUnitOfWork uow) : ISupportDocumentService
 {
+    /// <inheritdoc />
     public async Task<IReadOnlyList<SupportDocumentResponse>> ListAsync(CancellationToken ct = default) =>
         await uow.Repository<SupportDocument>().Query().OrderBy(d => d.Title)
             .Select(d => new SupportDocumentResponse(d.Id, d.Title, d.Content, d.IsApproved, d.UpdatedAt))
             .ToListAsync(ct);
 
+    /// <inheritdoc />
     public async Task<Result<SupportDocumentResponse>> CreateAsync(SupportDocumentRequest request, CancellationToken ct = default)
     {
         var doc = new SupportDocument
@@ -28,6 +32,7 @@ public sealed class SupportDocumentService(IUnitOfWork uow) : ISupportDocumentSe
         return Result<SupportDocumentResponse>.Success(ToResponse(doc));
     }
 
+    /// <inheritdoc />
     public async Task<Result<SupportDocumentResponse>> UpdateAsync(int id, SupportDocumentRequest request, CancellationToken ct = default)
     {
         var repo = uow.Repository<SupportDocument>();
@@ -43,6 +48,7 @@ public sealed class SupportDocumentService(IUnitOfWork uow) : ISupportDocumentSe
         return Result<SupportDocumentResponse>.Success(ToResponse(doc));
     }
 
+    /// <inheritdoc />
     public async Task<Result> DeleteAsync(int id, CancellationToken ct = default)
     {
         var repo = uow.Repository<SupportDocument>();

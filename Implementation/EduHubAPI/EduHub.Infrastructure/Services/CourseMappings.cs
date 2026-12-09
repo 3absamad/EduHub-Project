@@ -8,8 +8,10 @@ using EduHub.Domain.Enums;
 
 namespace EduHub.Infrastructure.Services;
 
+/// <summary>Provides expression and method mappings from domain courses to application responses.</summary>
 internal static class CourseMappings
 {
+    /// <summary>Maps a course to its summary response.</summary>
     public static readonly Expression<Func<Course, GetCourseResponse>> ToCourseResponse = c => new GetCourseResponse(
         c.Id,
         c.Title,
@@ -102,6 +104,7 @@ internal static class CourseMappings
         l.ContentText,
         l.TranscriptText);
 
+    /// <summary>Maps a lesson instance to a lesson response.</summary>
     public static GetLessonResponse ToLessonResponse(Lesson l) => new(
         l.Id,
         l.ModuleId,
@@ -117,6 +120,7 @@ internal static class CourseMappings
 
 internal static class CourseAccessHelper
 {
+    /// <summary>Checks whether the current user may manage an instructor-owned resource.</summary>
     public static Error? CheckOwnership(int instructorId, ICurrentUserService currentUser)
     {
         if (currentUser.UserId is null)
@@ -128,6 +132,7 @@ internal static class CourseAccessHelper
         return null;
     }
 
+    /// <summary>Determines whether the current user may view a course.</summary>
     public static bool CanViewCourse(CourseStatus status, int instructorId, ICurrentUserService currentUser) =>
         status == CourseStatus.Published
         || instructorId == currentUser.UserId

@@ -16,6 +16,11 @@ using QuestPDF.Infrastructure;
 
 namespace EduHub.Infrastructure.Services;
 
+/// <summary>Creates, retrieves, verifies, and stores course completion certificates.</summary>
+/// <param name="unitOfWork">The unit-of-work instance.</param>
+/// <param name="currentUser">The current-user service.</param>
+/// <param name="environment">The hosting environment.</param>
+/// <param name="enrollmentAccess">The enrollment access service.</param>
 public sealed class CertificateService(
     IUnitOfWork unitOfWork,
     ICurrentUserService currentUser,
@@ -23,6 +28,7 @@ public sealed class CertificateService(
     IEnrollmentAccess enrollmentAccess)
     : EduHub.Application.Services.ICertificateService
 {
+    /// <inheritdoc />
     public async Task<Result<CertificateResponse>> EvaluateCompletionAsync(int courseId, CancellationToken ct = default)
     {
         if (!currentUser.UserId.HasValue)
@@ -119,6 +125,7 @@ public sealed class CertificateService(
         return Result<CertificateResponse>.Success(ToResponse(certificate));
     }
 
+    /// <inheritdoc />
     public async Task<Result<IReadOnlyList<CertificateResponse>>> GetMineAsync(CancellationToken ct = default)
     {
         if (!currentUser.UserId.HasValue)
@@ -133,6 +140,7 @@ public sealed class CertificateService(
         return Result<IReadOnlyList<CertificateResponse>>.Success(items.Select(ToResponse).ToList());
     }
 
+    /// <inheritdoc />
     public async Task<Result<CertificateResponse>> GetByIdAsync(int id, CancellationToken ct = default)
     {
         if (!currentUser.UserId.HasValue)
@@ -148,6 +156,7 @@ public sealed class CertificateService(
             : Result<CertificateResponse>.Success(ToResponse(item));
     }
 
+    /// <inheritdoc />
     public async Task<Result<string>> DownloadAsync(int id, CancellationToken ct = default)
     {
         var result = await GetByIdAsync(id, ct);
@@ -165,6 +174,7 @@ public sealed class CertificateService(
             : Result<string>.Fail(ErrorType.NotFound, "Certificate PDF file was not found.");
     }
 
+    /// <inheritdoc />
     public async Task<Result<CertificateVerificationResponse>> VerifyAsync(string code, CancellationToken ct = default)
     {
         var item = await unitOfWork.Repository<Certificate>().Query()

@@ -1,4 +1,4 @@
-﻿using EduHub.Web.Services;
+using EduHub.Web.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -6,13 +6,17 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EduHub.Web.Controllers;
 
+/// <summary>Handles web authentication and account access pages.</summary>
+/// <param name="api">The API client.</param>
 public class AccountController(ApiClient api) : Controller
 {
     private const string Scheme = CookieAuthenticationDefaults.AuthenticationScheme;
 
+    /// <summary>Displays the login page.</summary>
     [HttpGet]
     public IActionResult Login(string? returnUrl) { ViewBag.ReturnUrl = returnUrl; return View(); }
 
+    /// <summary>Authenticates the submitted credentials.</summary>
     [HttpPost]
     public async Task<IActionResult> Login(string email, string password, string? returnUrl)
     {
@@ -23,9 +27,11 @@ public class AccountController(ApiClient api) : Controller
         return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction("Index", "Courses");
     }
 
+    /// <summary>Displays the registration page.</summary>
     [HttpGet]
     public IActionResult Register() => View();
 
+    /// <summary>Registers a new account.</summary>
     [HttpPost]
     public async Task<IActionResult> Register(string firstName, string lastName, string email, string password, string role)
     {
@@ -36,6 +42,7 @@ public class AccountController(ApiClient api) : Controller
         return RedirectToAction("Index", "Courses");
     }
 
+    /// <summary>Signs out the current user.</summary>
     [HttpPost, Authorize]
     public async Task<IActionResult> Logout()
     {
@@ -45,5 +52,6 @@ public class AccountController(ApiClient api) : Controller
         return RedirectToAction("Index", "Home");
     }
 
+    /// <summary>Displays the access-denied page.</summary>
     public IActionResult AccessDenied() => View();
 }

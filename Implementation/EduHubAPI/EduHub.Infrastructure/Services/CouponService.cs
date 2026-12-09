@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace EduHub.Infrastructure.Services;
 
 /// <summary>Unit-of-Work backed implementation of <see cref="ICouponService"/>.</summary>
+/// <param name="unitOfWork">The unit-of-work instance.</param>
 public sealed class CouponService(IUnitOfWork unitOfWork) : ICouponService
 {
     /// <inheritdoc />

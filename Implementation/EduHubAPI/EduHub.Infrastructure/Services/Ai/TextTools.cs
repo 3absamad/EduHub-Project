@@ -1,11 +1,16 @@
-﻿using System.Text;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace EduHub.Infrastructure.Services.Ai;
 
+/// <summary>Represents a source passage used by the AI assistant.</summary>
+/// <param name="Source">The source title or identifier.</param><param name="Text">The passage text.</param>
 public sealed record Passage(string Source, string Text);
+/// <summary>Represents a source passage and its relevance score.</summary>
+/// <param name="Passage">The scored passage.</param><param name="Score">The relevance score.</param>
 public sealed record ScoredPassage(Passage Passage, double Score);
 
+/// <summary>Provides text tokenization, summarization, chunking, and search helpers.</summary>
 public static class TextTools
 {
     private static readonly HashSet<string> Stop = new(StringComparer.OrdinalIgnoreCase)
@@ -16,6 +21,7 @@ public static class TextTools
         "than","too","very","will","would","should","could","about","into","over","also","has","have","had"
     };
 
+    /// <summary>Extracts normalized, non-stop-word tokens from text.</summary>
     public static List<string> Tokens(string text)
     {
         var tokens = new List<string>();
@@ -45,6 +51,7 @@ public static class TextTools
         return w;
     }
 
+    /// <summary>Splits text into meaningful sentences.</summary>
     public static List<string> Sentences(string text)
     {
         var parts = Regex.Split(text.Replace("\r", ""), @"(?<=[.!?\u061F])\s+|\n+")
@@ -53,6 +60,7 @@ public static class TextTools
         return parts;
     }
 
+    /// <summary>Shortens text to a maximum length.</summary>
     public static string Shorten(string s, int max) =>
         s.Length <= max ? s : s[..(max - 1)].TrimEnd() + "…";
 
@@ -80,6 +88,7 @@ public static class TextTools
         return (string.Join(" ", Top(summarySentences)), Top(keyPoints).Select(p => Shorten(p, 220)).ToList());
     }
 
+    /// <summary>Splits text into sentence-preserving chunks.</summary>
     public static List<string> Chunk(string text, int maxChars = 500)
     {
         var chunks = new List<string>();

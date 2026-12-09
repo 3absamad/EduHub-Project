@@ -11,6 +11,15 @@ namespace EduHub.Infrastructure.PDF
     /// </summary>
     public class QuestPdfGenerator : IPdfGenerator
     {
+        /// <summary>
+        /// Generates a completion certificate as a PDF document.
+        /// </summary>
+        /// <param name="studentName">The name of the student receiving the certificate.</param>
+        /// <param name="courseTitle">The title of the completed course.</param>
+        /// <param name="issueDate">The date on which the certificate was issued.</param>
+        /// <param name="certificateNumber">The certificate verification number.</param>
+        /// <param name="ct">A token for cancelling the operation.</param>
+        /// <returns>A task containing the generated PDF bytes.</returns>
         public Task<byte[]> GenerateCertificateAsync(
             string studentName,
             string courseTitle,

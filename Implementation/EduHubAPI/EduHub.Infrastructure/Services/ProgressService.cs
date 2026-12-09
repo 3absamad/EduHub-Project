@@ -7,11 +7,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EduHub.Infrastructure.Services
 {
+    /// <summary>Tracks lesson completion and course progress for students.</summary>
     public class ProgressService : IProgressService
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly ICurrentUserService _currentUserService;
 
+        /// <summary>Initializes the progress service.</summary>
+        /// <param name="unitOfWork">The unit-of-work instance.</param>
+        /// <param name="currentUserService">The current-user service.</param>
         public ProgressService(
             IUnitOfWork unitOfWork,
             ICurrentUserService currentUserService)
@@ -20,6 +24,7 @@ namespace EduHub.Infrastructure.Services
             _currentUserService = currentUserService;
         }
 
+        /// <inheritdoc />
         public async Task<decimal> GetCourseProgressAsync(
             int courseId,
             CancellationToken ct = default)
@@ -59,6 +64,7 @@ namespace EduHub.Infrastructure.Services
                 2);
         }
 
+        /// <inheritdoc />
         public async Task MarkCompleteAsync(
             int lessonId,
             CancellationToken ct = default)

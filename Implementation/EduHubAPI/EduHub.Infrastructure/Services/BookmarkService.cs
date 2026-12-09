@@ -7,11 +7,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EduHub.Infrastructure.Services
 {
+    /// <summary>Manages bookmarks for the current student.</summary>
     public class BookmarkService : IBookmarkService
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly ICurrentUserService _currentUserService;
 
+        /// <summary>Initializes the bookmark service.</summary>
+        /// <param name="unitOfWork">The unit-of-work instance.</param>
+        /// <param name="currentUserService">The current-user service.</param>
         public BookmarkService(
             IUnitOfWork unitOfWork,
             ICurrentUserService currentUserService)
@@ -20,6 +24,7 @@ namespace EduHub.Infrastructure.Services
             _currentUserService = currentUserService;
         }
 
+        /// <inheritdoc />
         public async Task<IEnumerable<BookmarkDto>> GetMyBookmarksAsync(
             CancellationToken ct = default)
         {
@@ -37,6 +42,7 @@ namespace EduHub.Infrastructure.Services
                 .ToListAsync(ct);
         }
 
+        /// <inheritdoc />
         public async Task AddBookmarkAsync(
             int lessonId,
             CancellationToken ct = default)
@@ -78,6 +84,7 @@ namespace EduHub.Infrastructure.Services
             await _unitOfWork.SaveChangesAsync(ct);
         }
 
+        /// <inheritdoc />
         public async Task RemoveBookmarkAsync(
             int lessonId,
             CancellationToken ct = default)
