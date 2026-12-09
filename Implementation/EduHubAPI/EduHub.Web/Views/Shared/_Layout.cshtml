@@ -29,13 +29,16 @@
                     {
                         <li class="nav-item"><a class="nav-link" asp-controller="Courses" asp-action="Mine">My courses</a></li>
                         <li class="nav-item"><a class="nav-link" asp-controller="Courses" asp-action="Create">+ Create course</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Analytics" asp-action="Instructor">Analytics</a></li>
                     }
                     @if (User.IsInRole("Admin"))
                     {
+                        <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Index">Dashboard</a></li>
                         <li class="nav-item"><a class="nav-link" asp-controller="AdminCourses" asp-action="Pending">Course approval</a></li>
                         <li class="nav-item"><a class="nav-link" asp-controller="Coupons" asp-action="Index">Coupons</a></li>
                         <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Users">Users</a></li>
                         <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Settings">Settings</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Analytics" asp-action="Admin">Analytics</a></li>
                     }
                 </ul>
                 <ul class="navbar-nav align-items-md-center gap-2">

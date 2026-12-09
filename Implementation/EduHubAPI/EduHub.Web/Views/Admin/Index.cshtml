@@ -1,0 +1,117 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<div class="page-head">
+    <h2>Admin Dashboard</h2>
+    <p class="text-muted mb-0">Platform overview and quick management tools.</p>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card shadow-sm h-100 border-start border-4 border-warning">
+            <div class="card-body">
+                <div class="text-muted small fw-semibold">Pending Approvals</div>
+                <div class="display-6 fw-bold my-1">@Model.PendingCoursesCount</div>
+                <a asp-controller="AdminCourses" asp-action="Pending" class="small text-decoration-none">Review queue →</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card shadow-sm h-100 border-start border-4 border-primary">
+            <div class="card-body">
+                <div class="text-muted small fw-semibold">Registered Users</div>
+                <div class="display-6 fw-bold my-1">@Model.TotalUsersCount</div>
+                <a asp-controller="Admin" asp-action="Users" class="small text-decoration-none">Manage users →</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card shadow-sm h-100 border-start border-4 border-success">
+            <div class="card-body">
+                <div class="text-muted small fw-semibold">Coupons</div>
+                <div class="display-6 fw-bold my-1">@Model.TotalCouponsCount</div>
+                <a asp-controller="Coupons" asp-action="Index" class="small text-decoration-none">Manage coupons →</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card shadow-sm h-100 border-start border-4 border-info">
+            <div class="card-body">
+                <div class="text-muted small fw-semibold">Platform Settings</div>
+                <div class="display-6 fw-bold my-1">@Model.SettingsCount</div>
+                <a asp-controller="Admin" asp-action="Settings" class="small text-decoration-none">Configure settings →</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <a asp-controller="Analytics" asp-action="Admin" class="card shadow-sm text-decoration-none text-dark h-100">
+            <div class="card-body">
+                <h5 class="fw-bold mb-1">📊 Platform Analytics</h5>
+                <p class="text-muted small mb-0">View enrollments, revenue, and platform-wide performance metrics.</p>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a asp-controller="AdminCourses" asp-action="Pending" class="card shadow-sm text-decoration-none text-dark h-100">
+            <div class="card-body">
+                <h5 class="fw-bold mb-1">✅ Course Approvals</h5>
+                <p class="text-muted small mb-0">Approve submitted courses or reject them with feedback.</p>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a asp-controller="Coupons" asp-action="Index" class="card shadow-sm text-decoration-none text-dark h-100">
+            <div class="card-body">
+                <h5 class="fw-bold mb-1">🎟️ Promotional Coupons</h5>
+                <p class="text-muted small mb-0">Create percentage or fixed discounts and toggle active codes.</p>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold mb-0">Latest Courses Awaiting Approval</h5>
+        <a asp-controller="AdminCourses" asp-action="Pending" class="btn btn-sm btn-outline-primary">View All</a>
+    </div>
+    @if (Model.PendingCourses.Count == 0)
+    {
+        <div class="card-body text-muted">No courses are currently awaiting approval.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Course</th>
+                        <th>Instructor</th>
+                        <th>Price</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.PendingCourses)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@c.Title</td>
+                            <td>@c.InstructorName</td>
+                            <td>@(c.Price == 0 ? "Free" : c.Price.ToString("C2"))</td>
+                            <td class="text-end">
+                                <a asp-controller="Courses" asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary">Review</a>
+                                <form asp-controller="AdminCourses" asp-action="Approve" asp-route-id="@c.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
