@@ -35,22 +35,41 @@ public class AdminController(ApiClient api) : Controller
     public async Task<IActionResult> Users(string? search, string? role, bool? isActive, int page = 1) =>
         View(await api.SearchUsersAsync(search, role, isActive, page));
 
-    /// <summary>Updates a user's active status.</summary>
-    [HttpPost]
-    public async Task<IActionResult> SetUserStatus(int id, bool isActive, string? search, string? role, int page = 1)
+    /// <summary>Displays the full details of a single user.</summary>
+    /// <param name="id">The user identifier.</param>
+    public async Task<IActionResult> UserDetails(int id) =>
+        View(await api.GetUserAsync(id));
+
+    /// <summary>Updates a user's active status and reports the outcome.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetUserStatus(int id, bool isActive, string? search, string? role, int page = 1, bool fromDetails = false)
     {
-        await api.SetUserStatusAsync(id, isActive);
-        return RedirectToAction(nameof(Users), new { search, role, page });
+        var result = await api.SetUserStatusAsync(id, isActive);
+
+        if (result.Ok)
+            TempData["Success"] = isActive ? "User activated." : "User deactivated.";
+        else
+            TempData["Error"] = result.Error ?? "Could not update the user's status.";
+
+        return fromDetails
+            ? RedirectToAction(nameof(UserDetails), new { id })
+            : RedirectToAction(nameof(Users), new { search, role, page });
     }
 
     /// <summary>Displays platform settings.</summary>
     public async Task<IActionResult> Settings() => View(await api.GetSettingsAsync());
 
-    /// <summary>Updates a platform setting.</summary>
-    [HttpPost]
+    /// <summary>Updates a platform setting and reports the outcome.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateSetting(string key, string value)
     {
-        await api.UpdateSettingAsync(key, value);
+        var result = await api.UpdateSettingAsync(key, value);
+
+        if (result.Ok)
+            TempData["Success"] = $"Setting '{key}' saved.";
+        else
+            TempData["Error"] = result.Error ?? $"Could not save setting '{key}'.";
+
         return RedirectToAction(nameof(Settings));
     }
 }
