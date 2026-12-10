@@ -83,7 +83,7 @@ public sealed class CertificateService(
         var number = $"EDU-{Guid.NewGuid():N}"[..16].ToUpperInvariant();
         var issueDate = DateTime.UtcNow;
 
-        var folder = Path.Combine(environment.ContentRootPath, "wwwroot", "certificates");
+        var folder = GetCertificatesFolder();
         Directory.CreateDirectory(folder);
 
         var fileName = $"{number}.pdf";
@@ -91,7 +91,7 @@ public sealed class CertificateService(
 
         QuestPDF.Settings.License = LicenseType.Community;
 
-        Document.Create(container => container.Page(page =>
+        var pdfBytes = Document.Create(container => container.Page(page =>
         {
             page.Size(PageSizes.A4.Landscape());
             page.Margin(45);
@@ -107,7 +107,9 @@ public sealed class CertificateService(
                 column.Item().PaddingTop(8).AlignCenter().Text(enrollment.Course.Title).FontSize(22).Bold();
                 column.Item().PaddingTop(25).AlignCenter().Text($"Issued on {issueDate:dd MMMM yyyy}  |  Certificate No: {number}").FontSize(11);
             });
-        })).GeneratePdf(fullPath);
+        })).GeneratePdf();
+
+        await File.WriteAllBytesAsync(fullPath, pdfBytes, ct);
 
         var certificate = new Certificate
         {
@@ -164,15 +166,24 @@ public sealed class CertificateService(
         if (!result.IsSuccess)
             return Result<string>.Fail(result.Type!.Value, result.Error);
 
-        var path = Path.Combine(
+        var fileName = Path.GetFileName(result.Value!.CertificateUrl);
+        var path = Path.Combine(GetCertificatesFolder(), fileName);
+
+        if (File.Exists(path))
+            return Result<string>.Success(path);
+
+        var legacyPath = Path.Combine(
             environment.ContentRootPath,
             "wwwroot",
-            result.Value!.CertificateUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+            result.Value.CertificateUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
 
-        return File.Exists(path)
-            ? Result<string>.Success(path)
+        return File.Exists(legacyPath)
+            ? Result<string>.Success(legacyPath)
             : Result<string>.Fail(ErrorType.NotFound, "Certificate PDF file was not found.");
     }
+
+    private static string GetCertificatesFolder() =>
+        Path.Combine(AppContext.BaseDirectory, "certificates");
 
     /// <inheritdoc />
     public async Task<Result<CertificateVerificationResponse>> VerifyAsync(string code, CancellationToken ct = default)

@@ -149,6 +149,33 @@ public sealed class QuizService(
     }
 
     /// <inheritdoc />
+    public async Task<Result<QuizResponse>> GetByLessonForInstructorAsync(int lessonId, CancellationToken ct = default)
+    {
+        if (!UserId.HasValue)
+            return Result<QuizResponse>.Fail(ErrorType.Unauthorized, "Authentication is required.");
+
+        var lesson = await unitOfWork.Repository<Lesson>().Query()
+            .Where(l => l.Id == lessonId)
+            .Select(l => new { l.Id, l.Module.Course.InstructorId })
+            .FirstOrDefaultAsync(ct);
+
+        if (lesson is null)
+            return Result<QuizResponse>.Fail(ErrorType.NotFound, "Lesson not found.");
+
+        if (lesson.InstructorId != UserId && !currentUser.IsAdmin)
+            return Result<QuizResponse>.Fail(ErrorType.Forbidden, "Only the course owner can manage this quiz.");
+
+        var quiz = await unitOfWork.Repository<Quiz>().Query()
+            .Include(q => q.Questions).ThenInclude(q => q.Options)
+            .FirstOrDefaultAsync(q => q.LessonId == lessonId, ct);
+
+        if (quiz is null)
+            return Result<QuizResponse>.Fail(ErrorType.NotFound, "No quiz exists for this lesson.");
+
+        return Result<QuizResponse>.Success(ToResponse(quiz, true));
+    }
+
+    /// <inheritdoc />
     public async Task<Result<QuizResponse>> GetForStudentAsync(int id, CancellationToken ct = default)
     {
         if (!UserId.HasValue)
@@ -264,6 +291,6 @@ public sealed class QuizService(
                 x.QuestionText,
                 x.QuestionType,
                 x.Points,
-                x.Options.Select(o => new QuizOptionResponse(o.OptionId, o.OptionText)).ToList()))
+                x.Options.Select(o => new QuizOptionResponse(o.OptionId, o.OptionText, includeCorrect ? o.IsCorrect : null)).ToList()))
                 .ToList());
 }

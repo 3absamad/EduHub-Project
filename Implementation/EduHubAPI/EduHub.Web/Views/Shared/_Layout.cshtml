@@ -60,6 +60,20 @@
 								My enrollments
 							</a>
 						</li>
+						<li class="nav-item">
+							<a class="nav-link"
+							   asp-controller="Learning"
+							   asp-action="Bookmarks">
+								Bookmarks
+							</a>
+						</li>
+						<li class="nav-item">
+							<a class="nav-link"
+							   asp-controller="Certificates"
+							   asp-action="Index">
+								Certificates
+							</a>
+						</li>
 					}
 
 					@if (User.IsInRole("Instructor"))
@@ -165,17 +179,19 @@
 							@await Component.InvokeAsync("NotificationBell")
 						</li>
 
-						<li class="nav-item d-flex align-items-center gap-2">
-							<span class="avatar">
-								@name.Substring(0, 1).ToUpper()
-							</span>
+						<li class="nav-item">
+							<a asp-controller="Profile" asp-action="Index" class="nav-link d-flex align-items-center gap-2 p-0 text-decoration-none" title="Manage Profile">
+								<span class="avatar">
+									@name.Substring(0, 1).ToUpper()
+								</span>
 
-							<span class="fw-semibold">@name</span>
+								<span class="fw-semibold">@name</span>
 
-							@if (role is not null)
-							{
-								<span class="role-pill">@role</span>
-							}
+								@if (role is not null)
+								{
+									<span class="role-pill">@role</span>
+								}
+							</a>
 						</li>
 
 						<li class="nav-item">
@@ -252,7 +268,10 @@
 	<footer class="footer">
 		<div class="container d-flex justify-content-between">
 			<span>&copy; 2026 EduHub</span>
-			<span>Learn. Teach. Grow.</span>
+			<div class="d-flex gap-3">
+				<a asp-controller="Certificates" asp-action="Verify" class="text-muted text-decoration-none">Verify Certificate</a>
+				<span>Learn. Teach. Grow.</span>
+			</div>
 		</div>
 	</footer>
 

@@ -13,8 +13,8 @@ public record CreateQuizRequest(int LessonId, string Title, int PassingScore, in
 /// <param name="Title">The quiz title.</param><param name="PassingScore">The passing score.</param><param name="TimeLimitMinutes">The time limit in minutes.</param><param name="Questions">The quiz questions.</param>
 public record UpdateQuizRequest(string Title, int PassingScore, int TimeLimitMinutes, List<QuestionRequest> Questions);
 /// <summary>Represents an answer option returned to a client.</summary>
-/// <param name="OptionId">The option identifier.</param><param name="OptionText">The option text.</param>
-public record QuizOptionResponse(int OptionId, string OptionText);
+/// <param name="OptionId">The option identifier.</param><param name="OptionText">The option text.</param><param name="IsCorrect">Whether the option is correct (only populated for instructors/admins).</param>
+public record QuizOptionResponse(int OptionId, string OptionText, bool? IsCorrect = null);
 /// <summary>Represents a quiz question returned to a client.</summary>
 /// <param name="Id">The question identifier.</param><param name="QuestionText">The question text.</param><param name="QuestionType">The question type.</param><param name="Points">The question score value.</param><param name="Options">The answer options.</param>
 public record QuizQuestionResponse(int Id, string QuestionText, string QuestionType, int Points, IReadOnlyList<QuizOptionResponse> Options);

@@ -67,7 +67,8 @@ internal static class CourseMappings
                         l.IsPreview,
                         !string.IsNullOrEmpty(l.VideoBlobName),
                         l.ContentText,
-                        l.TranscriptText))
+                        l.TranscriptText,
+                        l.Quizzes.Select(q => (int?)q.Id).FirstOrDefault()))
                     .ToList()))
             .ToList(),
         c.RejectionReason);
@@ -89,7 +90,8 @@ internal static class CourseMappings
                 l.IsPreview,
                 !string.IsNullOrEmpty(l.VideoBlobName),
                 l.ContentText,
-                l.TranscriptText))
+                l.TranscriptText,
+                l.Quizzes.Select(q => (int?)q.Id).FirstOrDefault()))
             .ToList());
 
     public static readonly Expression<Func<Lesson, GetLessonResponse>> ToLessonResponseExpr = l => new GetLessonResponse(
@@ -102,7 +104,8 @@ internal static class CourseMappings
         l.IsPreview,
         !string.IsNullOrEmpty(l.VideoBlobName),
         l.ContentText,
-        l.TranscriptText);
+        l.TranscriptText,
+        l.Quizzes.Select(q => (int?)q.Id).FirstOrDefault());
 
     /// <summary>Maps a lesson instance to a lesson response.</summary>
     public static GetLessonResponse ToLessonResponse(Lesson l) => new(
@@ -115,7 +118,8 @@ internal static class CourseMappings
         l.IsPreview,
         !string.IsNullOrEmpty(l.VideoBlobName),
         l.ContentText,
-        l.TranscriptText);
+        l.TranscriptText,
+        l.Quizzes.Select(q => (int?)q.Id).FirstOrDefault());
 }
 
 internal static class CourseAccessHelper

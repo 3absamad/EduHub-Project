@@ -1,0 +1,75 @@
+@model TakeQuizViewModel
+@{
+    ViewData["Title"] = Model.Quiz?.Title ?? "Quiz";
+}
+
+<div class="container py-3" style="max-width: 780px;">
+    @if (Model.CourseId.HasValue)
+    {
+        <a asp-controller="Learning" asp-action="Course" asp-route-courseId="@Model.CourseId.Value" class="text-decoration-none small text-muted">← Back to Course</a>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.Error))
+    {
+        <div class="alert alert-danger mt-3">@Model.Error</div>
+    }
+
+    @if (Model.Result is { } r)
+    {
+        <div class="card shadow-sm my-3 border-@(r.IsPassed ? "success" : "warning")">
+            <div class="card-body text-center p-4">
+                <div class="fs-1 mb-2">@(r.IsPassed ? "🎉" : "📝")</div>
+                <h3 class="fw-bold">@(r.IsPassed ? "Quiz Passed!" : "Keep Practicing")</h3>
+                <p class="lead mb-2">Your Score: <strong>@r.Score%</strong></p>
+                <p class="text-muted small mb-3">Attempt recorded on @r.AttemptDate.ToLocalTime().ToString("g")</p>
+                @if (Model.CourseId.HasValue)
+                {
+                    <a asp-controller="Learning" asp-action="Course" asp-route-courseId="@Model.CourseId.Value" class="btn btn-brand">Return to Course</a>
+                }
+            </div>
+        </div>
+    }
+
+    @if (Model.Quiz is { } q)
+    {
+        <div class="card shadow-sm mt-3">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <h3 class="fw-bold mb-0">@q.Title</h3>
+                    <small class="text-muted">Passing score: @q.PassingScore% · Time limit: @q.TimeLimitMinutes min</small>
+                </div>
+                <span class="badge bg-secondary">@q.Questions.Count questions</span>
+            </div>
+            <div class="card-body">
+                <form asp-action="Submit" asp-route-id="@q.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    @if (Model.CourseId.HasValue)
+                    {
+                        <input type="hidden" name="courseId" value="@Model.CourseId.Value" />
+                    }
+
+                    @for (var i = 0; i < q.Questions.Count; i++)
+                    {
+                        var question = q.Questions[i];
+                        <div class="mb-4 pb-3 border-bottom">
+                            <div class="fw-semibold mb-2">
+                                @(i + 1). @question.QuestionText
+                                <span class="badge bg-light text-dark border ms-1">@question.Points pt(s)</span>
+                            </div>
+                            @foreach (var opt in question.Options)
+                            {
+                                var optId = $"q-{question.Id}-o-{opt.OptionId}";
+                                <div class="form-check mb-1">
+                                    <input class="form-check-input" type="radio" name="answers[@question.Id]" id="@optId" value="@opt.OptionId" required />
+                                    <label class="form-check-label" for="@optId">@opt.OptionText</label>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    <button type="submit" class="btn btn-brand">Submit Quiz</button>
+                </form>
+            </div>
+        </div>
+    }
+</div>

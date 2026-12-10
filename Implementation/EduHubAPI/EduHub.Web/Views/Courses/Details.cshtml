@@ -100,7 +100,8 @@ else
                             <div class="alert alert-success py-2 mb-3">
                                 <strong>Enrolled ✓</strong> (@Model.EnrollmentStatus.Status — @Model.EnrollmentStatus.ProgressPercentage%)
                             </div>
-                            <a asp-controller="Enrollments" asp-action="Mine" class="btn btn-success w-100">Go to My Enrollments</a>
+                            <a asp-controller="Learning" asp-action="Course" asp-route-courseId="@c.Id" class="btn btn-brand w-100 mb-2">Start / Continue Learning</a>
+                            <a asp-controller="Enrollments" asp-action="Mine" class="btn btn-outline-success w-100">Go to My Enrollments</a>
                         }
                         else if (c.Price == 0)
                         {
@@ -135,13 +136,18 @@ else
                         <a asp-action="Manage" asp-route-id="@c.Id" class="btn btn-outline-primary w-100">Manage Course</a>
                     }
 
-                    @if (User.Identity?.IsAuthenticated == true)
-                    {
-                        <hr />
-                        <a asp-controller="CourseCommunity" asp-action="Announcements" asp-route-courseId="@c.Id" class="btn btn-outline-secondary w-100">
-                            📢 Course Announcements
+                    <hr />
+                    <div class="d-grid gap-2">
+                        <a asp-controller="CourseCommunity" asp-action="Reviews" asp-route-courseId="@c.Id" class="btn btn-outline-secondary w-100">
+                            ★ Course Reviews (@c.RatingCount)
                         </a>
-                    }
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <a asp-controller="CourseCommunity" asp-action="Announcements" asp-route-courseId="@c.Id" class="btn btn-outline-secondary w-100">
+                                📢 Course Announcements
+                            </a>
+                        }
+                    </div>
                 </div>
             </div>
         </div>

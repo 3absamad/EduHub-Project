@@ -53,7 +53,11 @@
         <div class="d-flex justify-content-center flex-wrap gap-2">
             @if (courseId.HasValue)
             {
-                <a asp-controller="Courses" asp-action="Details" asp-route-id="@courseId.Value" class="btn btn-brand">Go to Course</a>
+                if (confirmed)
+                {
+                    <a asp-controller="Learning" asp-action="Course" asp-route-courseId="@courseId.Value" class="btn btn-brand">Start Learning</a>
+                }
+                <a asp-controller="Courses" asp-action="Details" asp-route-id="@courseId.Value" class="btn @(confirmed ? "btn-outline-primary" : "btn-brand")">Course Details</a>
             }
             @if (conf is { Ok: true, Data.Activated: false } && !string.IsNullOrWhiteSpace(Model.SessionId))
             {

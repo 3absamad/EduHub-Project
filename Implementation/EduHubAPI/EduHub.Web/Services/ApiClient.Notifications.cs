@@ -12,8 +12,8 @@ public sealed partial class ApiClient
 
     /// <summary>Gets the number of unread notifications for a user.</summary>
     /// <param name="userId">The user identifier.</param>
-    public Task<ApiResult<object>> GetUnreadCountAsync(int userId) =>
-        Send<object>(HttpMethod.Get, $"api/notifications/unread-count?userId={userId}", withToken: true);
+    public Task<ApiResult<System.Text.Json.JsonElement>> GetUnreadCountAsync(int userId) =>
+        Send<System.Text.Json.JsonElement>(HttpMethod.Get, $"api/notifications/unread-count?userId={userId}", withToken: true);
 
     /// <summary>Marks one notification as read.</summary>
     /// <param name="id">The notification identifier.</param>

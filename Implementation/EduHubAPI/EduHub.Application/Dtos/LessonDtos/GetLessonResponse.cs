@@ -11,6 +11,7 @@ namespace EduHub.Application.Dtos.LessonDtos;
 /// <param name="HasVideo">Indicates whether a video has been uploaded for this lesson.</param>
 /// <param name="ContentText">Optional article or text content.</param>
 /// <param name="TranscriptText">Optional transcript text.</param>
+/// <param name="QuizId">Optional quiz identifier associated with this lesson.</param>
 public sealed record GetLessonResponse(
     int Id,
     int ModuleId,
@@ -21,4 +22,5 @@ public sealed record GetLessonResponse(
     bool IsPreview,
     bool HasVideo,
     string? ContentText,
-    string? TranscriptText);
+    string? TranscriptText,
+    int? QuizId = null);

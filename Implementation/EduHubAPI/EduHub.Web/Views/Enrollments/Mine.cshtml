@@ -4,9 +4,15 @@
     string PaymentStatusName(int s) => s switch { 0 => "Pending", 1 => "Paid", 2 => "Failed", 3 => "Cancelled", _ => "Unknown" };
 }
 
-<div class="page-head">
-    <h2>My Enrollments</h2>
-    <p class="text-muted mb-0">Track your enrolled courses and payment history.</p>
+<div class="page-head d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+        <h2>My Enrollments</h2>
+        <p class="text-muted mb-0">Track your enrolled courses and payment history.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Learning" asp-action="Bookmarks" class="btn btn-sm btn-outline-secondary">🔖 Bookmarks</a>
+        <a asp-controller="Certificates" asp-action="Index" class="btn btn-sm btn-outline-success">🎓 Certificates</a>
+    </div>
 </div>
 
 @if (!Model.Enrollments.Ok)
@@ -55,7 +61,17 @@ else
                             <div class="progress mb-3" style="height: 8px;">
                                 <div class="progress-bar" role="progressbar" style="width: @e.ProgressPercentage%"></div>
                             </div>
-                            <a asp-controller="Courses" asp-action="Details" asp-route-id="@e.CourseId" class="btn btn-sm btn-outline-primary w-100">Open Course</a>
+                            @if (e.Status is "Active" or "Completed")
+                            {
+                                <div class="d-flex gap-2">
+                                    <a asp-controller="Learning" asp-action="Course" asp-route-courseId="@e.CourseId" class="btn btn-sm btn-brand flex-grow-1">Continue Learning</a>
+                                    <a asp-controller="Courses" asp-action="Details" asp-route-id="@e.CourseId" class="btn btn-sm btn-outline-secondary">Details</a>
+                                </div>
+                            }
+                            else
+                            {
+                                <a asp-controller="Courses" asp-action="Details" asp-route-id="@e.CourseId" class="btn btn-sm btn-outline-primary w-100">Open Course</a>
+                            }
                         </div>
                     </div>
                 </div>

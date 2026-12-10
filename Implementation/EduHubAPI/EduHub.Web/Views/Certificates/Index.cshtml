@@ -1,0 +1,51 @@
+@model CertificatesIndexViewModel
+@{
+    ViewData["Title"] = "My Certificates";
+}
+
+<div class="page-head d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+        <h2>My Certificates</h2>
+        <p class="text-muted mb-0">Download PDF certificates earned from completed courses.</p>
+    </div>
+    <a asp-action="Verify" class="btn btn-outline-secondary btn-sm">Verify a Certificate</a>
+</div>
+
+@if (!Model.Certificates.Ok)
+{
+    <div class="alert alert-danger">@Model.Certificates.Error</div>
+}
+else if (Model.Certificates.Data!.Count == 0)
+{
+    <div class="empty">
+        <div style="font-size:2.5rem">🎓</div>
+        <h5 class="mt-2">No certificates earned yet</h5>
+        <p class="mb-3">Complete all lessons and pass all quizzes in a course, then click Claim Certificate.</p>
+        <a asp-controller="Enrollments" asp-action="Mine" class="btn btn-brand">Go to My Enrollments</a>
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-2 g-4">
+        @foreach (var cert in Model.Certificates.Data)
+        {
+            <div class="col">
+                <div class="card shadow-sm h-100 border-start border-4 border-success">
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-success">Verified</span>
+                            <small class="text-muted">@cert.IssueDate.ToString("yyyy-MM-dd")</small>
+                        </div>
+                        <h5 class="fw-bold mb-1">@cert.CourseTitle</h5>
+                        <p class="text-muted small mb-2">Awarded to: <strong>@cert.StudentName</strong></p>
+                        <p class="small mb-3">Certificate No: <code>@cert.CertificateNumber</code></p>
+                        <div class="mt-auto d-flex gap-2">
+                            <a asp-action="Download" asp-route-id="@cert.CertificateId" class="btn btn-sm btn-brand flex-grow-1">⬇ Download PDF</a>
+                            <a asp-action="Verify" asp-route-code="@cert.CertificateNumber" class="btn btn-sm btn-outline-secondary">Verify</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

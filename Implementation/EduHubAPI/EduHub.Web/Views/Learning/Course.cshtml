@@ -1,0 +1,240 @@
+@model LearningCourseViewModel
+@{
+    var course = Model.Course;
+    var lesson = Model.CurrentLesson;
+    ViewData["Title"] = course is not null ? $"Learn · {course.Title}" : "Learning";
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.Error) || course is null)
+{
+    <div class="alert alert-danger mt-3">@(Model.Error ?? "Could not load course.")</div>
+    <div class="d-flex gap-2">
+        @if (course is not null)
+        {
+            <a asp-controller="Courses" asp-action="Details" asp-route-id="@course.Id" class="btn btn-brand">Back to Course</a>
+        }
+        <a asp-controller="Enrollments" asp-action="Mine" class="btn btn-outline-secondary">My Enrollments</a>
+    </div>
+}
+else
+{
+    var pct = Model.Progress?.ProgressPercentage ?? 0;
+    var completedCount = Model.Progress?.CompletedLessons ?? 0;
+    var totalCount = Model.Progress?.TotalLessons ?? 0;
+
+    <div class="page-head d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <a asp-controller="Courses" asp-action="Details" asp-route-id="@course.Id" class="text-decoration-none small text-muted">← Course Details</a>
+            <h2 class="mb-0 mt-1">@course.Title</h2>
+            <p class="text-muted small mb-0">By @course.InstructorName</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a asp-controller="Learning" asp-action="Bookmarks" class="btn btn-sm btn-outline-secondary">🔖 Bookmarks</a>
+            <a asp-controller="CourseCommunity" asp-action="Announcements" asp-route-courseId="@course.Id" class="btn btn-sm btn-outline-secondary">📢 Announcements</a>
+            <a asp-controller="CourseCommunity" asp-action="Reviews" asp-route-courseId="@course.Id" class="btn btn-sm btn-outline-secondary">★ Reviews</a>
+            <form asp-controller="Certificates" asp-action="Evaluate" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="courseId" value="@course.Id" />
+                <button type="submit" class="btn btn-sm btn-success">🎓 Claim Certificate</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body py-2">
+            <div class="d-flex justify-content-between small fw-semibold mb-1">
+                <span>Course Progress (@completedCount / @totalCount lessons)</span>
+                <span>@pct%</span>
+            </div>
+            <div class="progress" style="height: 10px;">
+                <div class="progress-bar bg-success" role="progressbar" style="width: @pct%"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white fw-bold">Curriculum</div>
+                <div class="list-group list-group-flush">
+                    @foreach (var sec in course.Sections.OrderBy(s => s.OrderIndex))
+                    {
+                        <div class="list-group-item bg-light fw-semibold small text-uppercase text-muted">
+                            @sec.Title
+                        </div>
+                        @foreach (var l in sec.Lessons.OrderBy(x => x.OrderIndex))
+                        {
+                            var isCurrent = lesson?.Id == l.Id;
+                            var isDone = Model.CompletedLessonIds.Contains(l.Id);
+                            var isBookmarked = Model.BookmarkedLessonIds.Contains(l.Id);
+                            <a asp-action="Course" asp-route-courseId="@course.Id" asp-route-lessonId="@l.Id"
+                               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center @(isCurrent ? "active" : "")">
+                                <div class="me-2">
+                                    <span>@(isDone ? "✓" : "○")</span>
+                                    <span class="ms-1">@l.Title</span>
+                                    @if (isBookmarked)
+                                    {
+                                        <span class="ms-1" title="Bookmarked">🔖</span>
+                                    }
+                                    @if (l.QuizId.HasValue)
+                                    {
+                                        <span class="badge @(isCurrent ? "bg-light text-dark" : "bg-info text-dark") ms-1">Quiz</span>
+                                    }
+                                </div>
+                                <small class="@(isCurrent ? "text-white-50" : "text-muted")">@l.DurationInMinutes m</small>
+                            </a>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            @if (lesson is null)
+            {
+                <div class="empty">
+                    <h5>No lessons in this course yet</h5>
+                    <p class="mb-0">Check back later once the instructor publishes lessons.</p>
+                </div>
+            }
+            else
+            {
+                var isCompleted = Model.CompletedLessonIds.Contains(lesson.Id);
+
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                            <div>
+                                <span class="badge bg-light text-dark border">@lesson.ContentType</span>
+                                <span class="text-muted small ms-2">@lesson.DurationInMinutes min</span>
+                                <h3 class="fw-bold mt-2 mb-0">@lesson.Title</h3>
+                            </div>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <form asp-action="ToggleBookmark" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="courseId" value="@course.Id" />
+                                    <input type="hidden" name="lessonId" value="@lesson.Id" />
+                                    @if (Model.CurrentBookmark is not null)
+                                    {
+                                        <input type="hidden" name="bookmarkId" value="@Model.CurrentBookmark.Id" />
+                                        <button type="submit" class="btn btn-sm btn-warning">🔖 Bookmarked</button>
+                                    }
+                                    else
+                                    {
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">🔖 Bookmark</button>
+                                    }
+                                </form>
+
+                                @if (isCompleted)
+                                {
+                                    <span class="btn btn-sm btn-success disabled">✓ Completed</span>
+                                }
+                                else
+                                {
+                                    <form asp-action="CompleteLesson" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="courseId" value="@course.Id" />
+                                        <input type="hidden" name="lessonId" value="@lesson.Id" />
+                                        <button type="submit" class="btn btn-sm btn-brand">Mark as Complete</button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+
+                        @if (lesson.HasVideo)
+                        {
+                            if (!string.IsNullOrWhiteSpace(Model.VideoUrl))
+                            {
+                                <div class="ratio ratio-16x9 mb-3 bg-dark rounded overflow-hidden">
+                                    <video controls preload="metadata" src="@Model.VideoUrl" class="w-100 h-100">
+                                        Your browser does not support video playback.
+                                    </video>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="alert alert-warning small mb-3">
+                                    Video is attached to this lesson, but the stream could not be loaded: @(Model.VideoError ?? "Unavailable").
+                                </div>
+                            }
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(lesson.ContentText))
+                        {
+                            <div class="p-3 bg-light rounded border mb-3" style="white-space: pre-wrap;">@lesson.ContentText</div>
+                        }
+
+                        @if (lesson.QuizId.HasValue)
+                        {
+                            <div class="alert alert-info d-flex justify-content-between align-items-center mb-0">
+                                <div>
+                                    <strong>Lesson Quiz Available</strong>
+                                    <div class="small">Test your knowledge and pass this quiz toward your certificate.</div>
+                                </div>
+                                <a asp-controller="Quizzes" asp-action="Take" asp-route-id="@lesson.QuizId.Value" asp-route-courseId="@course.Id" class="btn btn-sm btn-primary">
+                                    Take Quiz →
+                                </a>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Lesson Notes -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body">
+                        <h5 class="fw-bold mb-3">My Notes for This Lesson</h5>
+                        <form asp-action="AddNote" method="post" class="mb-3">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="courseId" value="@course.Id" />
+                            <input type="hidden" name="lessonId" value="@lesson.Id" />
+                            <div class="input-group">
+                                <textarea name="content" rows="2" class="form-control" placeholder="Write a personal note..." required maxlength="2000"></textarea>
+                                <button type="submit" class="btn btn-brand">Add Note</button>
+                            </div>
+                        </form>
+
+                        @if (Model.Notes.Count == 0)
+                        {
+                            <div class="text-muted small">No notes for this lesson yet.</div>
+                        }
+                        else
+                        {
+                            @foreach (var note in Model.Notes)
+                            {
+                                <div class="border rounded p-3 mb-2 bg-light">
+                                    <form asp-action="UpdateNote" method="post" class="mb-2">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="courseId" value="@course.Id" />
+                                        <input type="hidden" name="lessonId" value="@lesson.Id" />
+                                        <input type="hidden" name="noteId" value="@note.Id" />
+                                        <textarea name="content" rows="2" class="form-control form-control-sm mb-2" required maxlength="2000">@note.Content</textarea>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <small class="text-muted">@note.CreatedAt.ToLocalTime().ToString("g")</small>
+                                            <div class="d-flex gap-2">
+                                                <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
+                                            </div>
+                                        </div>
+                                    </form>
+                                    <form asp-action="DeleteNote" method="post" class="text-end" onsubmit="return confirm('Delete this note?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="courseId" value="@course.Id" />
+                                        <input type="hidden" name="lessonId" value="@lesson.Id" />
+                                        <input type="hidden" name="noteId" value="@note.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                    </form>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+
+                <!-- AI Study Helper -->
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <partial name="_AiPanel" model="new AiPanelModel(course.Id, lesson.Id)" />
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}

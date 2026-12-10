@@ -218,6 +218,7 @@ public sealed partial class ApiClient
     {
         return Send<VideoStreamResponse>(
             HttpMethod.Get,
-            $"api/lessons/{lessonId}/stream");
+            $"api/lessons/{lessonId}/stream",
+            withToken: true);
     }
 }

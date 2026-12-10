@@ -12,7 +12,8 @@ public sealed record LessonItem(
     bool IsPreview,
     bool HasVideo,
     string? ContentText,
-    string? TranscriptText);
+    string? TranscriptText,
+    int? QuizId = null);
 
 public sealed record SectionItem(
     int Id,
