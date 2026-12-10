@@ -1,4 +1,4 @@
-﻿@model EduHub.Web.Services.ApiResult<EduHub.Web.Services.Paged<EduHub.Web.Services.AdminUser>>
+@model EduHub.Web.Services.ApiResult<EduHub.Web.Services.Paged<EduHub.Web.Services.AdminUser>>
 @{
     ViewData["Title"] = "Manage Users";
 }
@@ -61,7 +61,7 @@ else
             @foreach (var u in Model.Data.Items)
             {
                 <tr>
-                    <td>@u.FullName</td>
+                    <td><a asp-action="UserDetails" asp-route-id="@u.Id" class="fw-semibold text-decoration-none">@u.FullName</a></td>
                     <td>@u.Email</td>
                     <td>@string.Join(", ", u.Roles)</td>
                     <td>

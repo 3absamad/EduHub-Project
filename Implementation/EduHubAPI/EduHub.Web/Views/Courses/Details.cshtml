@@ -130,9 +130,17 @@ else
                             </form>
                         }
                     }
-                    else if (User.IsInRole("Instructor") || User.IsInRole("Admin"))
+                                        else if (User.IsInRole("Instructor") || User.IsInRole("Admin"))
                     {
                         <a asp-action="Manage" asp-route-id="@c.Id" class="btn btn-outline-primary w-100">Manage Course</a>
+                    }
+
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <hr />
+                        <a asp-controller="CourseCommunity" asp-action="Announcements" asp-route-courseId="@c.Id" class="btn btn-outline-secondary w-100">
+                            📢 Course Announcements
+                        </a>
                     }
                 </div>
             </div>
