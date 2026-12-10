@@ -2,6 +2,7 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using EduHub.Application.Common.DTOs.CategoryDtos;
+using Microsoft.AspNetCore.Authentication;
 
 namespace EduHub.Web.Services;
 
@@ -18,14 +19,17 @@ public class ApiClientCategories
         _httpContextAccessor = httpContextAccessor;
     }
 
-    private HttpRequestMessage CreateAuthorizedRequest(
+    private async Task<HttpRequestMessage> CreateAuthorizedRequestAsync(
         HttpMethod method,
         string url)
     {
         var request = new HttpRequestMessage(method, url);
 
-        var token = _httpContextAccessor.HttpContext?
-            .Session.GetString("AccessToken");
+        var httpContext = _httpContextAccessor.HttpContext;
+        var token = httpContext is not null
+            ? await httpContext.GetTokenAsync("access_token")
+              ?? httpContext.Session.GetString("AccessToken")
+            : null;
 
         if (!string.IsNullOrEmpty(token))
         {
@@ -39,7 +43,7 @@ public class ApiClientCategories
     public async Task<List<CategoryDto>> GetCategoriesAsync(
         CancellationToken ct = default)
     {
-        using var request = CreateAuthorizedRequest(
+        using var request = await CreateAuthorizedRequestAsync(
             HttpMethod.Get,
             "api/categories");
 
@@ -55,7 +59,7 @@ public class ApiClientCategories
         int id,
         CancellationToken ct = default)
     {
-        using var request = CreateAuthorizedRequest(
+        using var request = await CreateAuthorizedRequestAsync(
             HttpMethod.Get,
             $"api/categories/{id}");
 
@@ -74,7 +78,7 @@ public class ApiClientCategories
         CreateCategoryDto dto,
         CancellationToken ct = default)
     {
-        using var request = CreateAuthorizedRequest(
+        using var request = await CreateAuthorizedRequestAsync(
             HttpMethod.Post,
             "api/admin/categories");
 
@@ -97,7 +101,7 @@ public class ApiClientCategories
         UpdateCategoryDto dto,
         CancellationToken ct = default)
     {
-        using var request = CreateAuthorizedRequest(
+        using var request = await CreateAuthorizedRequestAsync(
             HttpMethod.Put,
             $"api/admin/categories/{id}");
 
@@ -112,7 +116,7 @@ public class ApiClientCategories
         int id,
         CancellationToken ct = default)
     {
-        using var request = CreateAuthorizedRequest(
+        using var request = await CreateAuthorizedRequestAsync(
             HttpMethod.Delete,
             $"api/admin/categories/{id}");
 
@@ -126,7 +130,7 @@ public class ApiClientCategories
         CreateSubCategoryDto dto,
         CancellationToken ct = default)
     {
-        using var request = CreateAuthorizedRequest(
+        using var request = await CreateAuthorizedRequestAsync(
             HttpMethod.Post,
             $"api/admin/categories/{categoryId}/subcategories");
 
@@ -149,7 +153,7 @@ public class ApiClientCategories
         UpdateSubCategoryDto dto,
         CancellationToken ct = default)
     {
-        using var request = CreateAuthorizedRequest(
+        using var request = await CreateAuthorizedRequestAsync(
             HttpMethod.Put,
             $"api/admin/subcategories/{id}");
 
@@ -164,7 +168,7 @@ public class ApiClientCategories
         int id,
         CancellationToken ct = default)
     {
-        using var request = CreateAuthorizedRequest(
+        using var request = await CreateAuthorizedRequestAsync(
             HttpMethod.Delete,
             $"api/admin/subcategories/{id}");
 

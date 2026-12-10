@@ -1,15 +1,78 @@
-@model System.Text.Json.JsonElement?
-@{ViewData["Title"]="My Profile";}
-<div class="container py-4" style="max-width:850px"><h1>My Profile</h1>
-@if(ViewBag.Error is string e && !string.IsNullOrWhiteSpace(e)){<div class="alert alert-danger">@e</div>}
-@if(TempData["Error"] is string error){<div class="alert alert-danger">@error}</div>}@if(TempData["Success"] is string success){<div class="alert alert-success">@success</div>}
-@if(Model.HasValue){var p=Model.Value;<div class="card border-0 shadow-sm my-3"><div class="card-body p-4"><form asp-action="Update" method="post">@Html.AntiForgeryToken()
-<div class="row g-3"><div class="col-md-6"><label class="form-label">First name</label><input class="form-control" name="firstName" value="@p.GetProperty("firstName").GetString()" required /></div>
-<div class="col-md-6"><label class="form-label">Last name</label><input class="form-control" name="lastName" value="@p.GetProperty("lastName").GetString()" required /></div>
-<div class="col-12"><label class="form-label">Email</label><input class="form-control" value="@p.GetProperty("email").GetString()" disabled /></div>
-<div class="col-12"><label class="form-label">Bio</label><textarea class="form-control" name="bio">@(p.TryGetProperty("bio",out var bio)?bio.GetString():"")</textarea></div>
-<div class="col-12"><label class="form-label">Profile picture URL</label><input class="form-control" name="profilePictureUrl" value="@(p.TryGetProperty("profilePictureUrl",out var pic)?pic.GetString():"")" /></div>
-<div class="col-md-6"><label class="form-label">Education level</label><input class="form-control" name="educationLevel" value="@(p.TryGetProperty("educationLevel",out var edu)?edu.GetString():"")" /></div>
-<div class="col-md-6"><label class="form-label">Qualifications</label><input class="form-control" name="qualifications" value="@(p.TryGetProperty("qualifications",out var q)?q.GetString():"")" /></div></div><button class="btn btn-primary mt-3">Save profile</button></form></div></div>}
-<div class="card border-0 shadow-sm"><div class="card-body p-4"><h2 class="h5">Change password</h2><form asp-action="ChangePassword" method="post">@Html.AntiForgeryToken()
-<div class="mb-3"><label class="form-label">Current password</label><input class="form-control" name="currentPassword" type="password" required /></div><div class="mb-3"><label class="form-label">New password</label><input class="form-control" name="newPassword" type="password" minlength="8" required /></div><button class="btn btn-outline-primary">Change password</button></form></div></div></div>
+@using EduHub.Application.Dtos.P2Dtos
+@model ProfileResponse?
+@{
+    ViewData["Title"] = "My Profile";
+}
+<div class="container py-4" style="max-width:850px">
+    <h1>My Profile</h1>
+    @if (ViewBag.Error is string e && !string.IsNullOrWhiteSpace(e))
+    {
+        <div class="alert alert-danger">@e</div>
+    }
+    @if (TempData["Error"] is string error)
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+    @if (TempData["Success"] is string success)
+    {
+        <div class="alert alert-success">@success</div>
+    }
+    @if (Model is not null)
+    {
+        <div class="card border-0 shadow-sm my-3">
+            <div class="card-body p-4">
+                <form asp-action="Update" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">First name</label>
+                            <input class="form-control" name="firstName" value="@Model.FirstName" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Last name</label>
+                            <input class="form-control" name="lastName" value="@Model.LastName" required />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Email</label>
+                            <input class="form-control" value="@Model.Email" disabled />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Bio</label>
+                            <textarea class="form-control" name="bio">@Model.Bio</textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Profile picture URL</label>
+                            <input class="form-control" name="profilePictureUrl" value="@Model.ProfilePictureUrl" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Education level</label>
+                            <input class="form-control" name="educationLevel" value="@Model.EducationLevel" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Qualifications</label>
+                            <input class="form-control" name="qualifications" value="@Model.Qualifications" />
+                        </div>
+                    </div>
+                    <button class="btn btn-primary mt-3">Save profile</button>
+                </form>
+            </div>
+        </div>
+    }
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <h2 class="h5">Change password</h2>
+            <form asp-action="ChangePassword" method="post">
+                @Html.AntiForgeryToken()
+                <div class="mb-3">
+                    <label class="form-label">Current password</label>
+                    <input class="form-control" name="currentPassword" type="password" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">New password</label>
+                    <input class="form-control" name="newPassword" type="password" minlength="8" required />
+                </div>
+                <button class="btn btn-outline-primary">Change password</button>
+            </form>
+        </div>
+    </div>
+</div>

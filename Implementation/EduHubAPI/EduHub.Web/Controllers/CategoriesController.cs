@@ -1,11 +1,12 @@
 
 using EduHub.Application.Common.DTOs.CategoryDtos;
 using EduHub.Web.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace EduHub.Web.Controllers;
 
+[Authorize(Roles = "Admin")]
 public class CategoriesController : Controller
 {
     private readonly ApiClientCategories _categoriesApi;
@@ -13,24 +14,6 @@ public class CategoriesController : Controller
     public CategoriesController(ApiClientCategories categoriesApi)
     {
         _categoriesApi = categoriesApi;
-    }
-
-    public override void OnActionExecuting(ActionExecutingContext context)
-    {
-        var token = HttpContext.Session.GetString("AccessToken");
-        var roles = HttpContext.Session.GetString("UserRoles") ?? "";
-
-        bool isAdmin = roles
-            .Split(',', StringSplitOptions.RemoveEmptyEntries)
-            .Any(role => role.Trim() == "Admin");
-
-        if (string.IsNullOrEmpty(token) || !isAdmin)
-        {
-            context.Result = RedirectToAction("Login", "Account");
-            return;
-        }
-
-        base.OnActionExecuting(context);
     }
 
     [HttpGet]
