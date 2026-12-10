@@ -23,8 +23,19 @@ public sealed class FakeStripeGateway : IStripeGateway
 {
     public const string ValidSig = "valid-test-sig";
 
-    public Task<StripeCheckoutSessionResult> CreateCheckoutSessionAsync(StripeCheckoutSessionRequest request, CancellationToken ct = default) =>
-        Task.FromResult(new StripeCheckoutSessionResult($"cs_test_{request.PaymentId}", $"https://checkout.stripe.test/pay/{request.PaymentId}"));
+    public StripeCheckoutSessionRequest? LastRequest { get; private set; }
+    public Dictionary<string, StripeCheckoutSessionStatus> SessionStatuses { get; } = new();
+
+    public Task<StripeCheckoutSessionResult> CreateCheckoutSessionAsync(StripeCheckoutSessionRequest request, CancellationToken ct = default)
+    {
+        LastRequest = request;
+        var sessionId = $"cs_test_{request.PaymentId}";
+        SessionStatuses[sessionId] = new StripeCheckoutSessionStatus(sessionId, "open", "unpaid");
+        return Task.FromResult(new StripeCheckoutSessionResult(sessionId, $"https://checkout.stripe.test/pay/{request.PaymentId}"));
+    }
+
+    public Task<StripeCheckoutSessionStatus?> GetCheckoutSessionAsync(string sessionId, CancellationToken ct = default) =>
+        Task.FromResult(SessionStatuses.TryGetValue(sessionId, out var status) ? status : null);
 
     public StripeWebhookEvent? ParseWebhookEvent(string rawBody, string signatureHeader)
     {
@@ -39,13 +50,15 @@ public sealed class FakeStripeGateway : IStripeGateway
 
 public sealed class PaymentAppFactory : AppFactory
 {
+    public FakeStripeGateway Gateway { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IStripeGateway>();
-            services.AddScoped<IStripeGateway, FakeStripeGateway>();
+            services.AddSingleton<IStripeGateway>(Gateway);
         });
     }
 }
@@ -163,5 +176,137 @@ public sealed class PaymentTests(PaymentAppFactory factory) : IClassFixture<Paym
         var progressReq = new HttpRequestMessage(HttpMethod.Get, $"/api/progress/courses/{courseId}");
         progressReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", student.Token);
         (await _client.SendAsync(progressReq)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task ConfirmCheckout_WhenStripeSessionPaid_ActivatesEnrollment_AndWebhookRemainsIdempotent()
+    {
+        var instructor = await RegisterUserAsync(Roles.Instructor);
+        var student = await RegisterUserAsync(Roles.Student);
+        var (courseId, couponCode) = await SeedPaidCourseWithCouponAsync(instructor.UserId, 20m);
+
+        var req = new HttpRequestMessage(HttpMethod.Post, $"/api/payments/checkout/courses/{courseId}");
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", student.Token);
+        req.Content = JsonContent.Create(new CheckoutRequest(
+            couponCode,
+            "https://localhost:7110/Payments/Success?session_id={CHECKOUT_SESSION_ID}",
+            "https://localhost:7110/Payments/Cancel?courseId=" + courseId));
+
+        var checkoutRes = await _client.SendAsync(req);
+        checkoutRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var checkout = (await checkoutRes.Content.ReadFromJsonAsync<CheckoutResponse>())!;
+        var sessionId = $"cs_test_{checkout.PaymentId}";
+
+        factory.Gateway.LastRequest!.SuccessUrl.Should().Be("https://localhost:7110/Payments/Success?session_id={CHECKOUT_SESSION_ID}");
+        factory.Gateway.LastRequest!.CancelUrl.Should().Be($"https://localhost:7110/Payments/Cancel?courseId={courseId}");
+
+        // Simulate Stripe marking checkout session as paid
+        factory.Gateway.SessionStatuses[sessionId] = new StripeCheckoutSessionStatus(sessionId, "complete", "paid");
+
+        var confirmReq = new HttpRequestMessage(HttpMethod.Post, "/api/payments/checkout/confirm");
+        confirmReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", student.Token);
+        confirmReq.Content = JsonContent.Create(new ConfirmCheckoutRequest(sessionId));
+
+        var confirmRes = await _client.SendAsync(confirmReq);
+        confirmRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var confirmed = (await confirmRes.Content.ReadFromJsonAsync<PaymentConfirmationResponse>())!;
+        confirmed.Activated.Should().BeTrue();
+        confirmed.PaymentStatus.Should().Be(PaymentStatus.Paid);
+        confirmed.EnrollmentStatus.Should().Be(EnrollmentStatuses.Active);
+        confirmed.CourseId.Should().Be(courseId);
+
+        // Subsequent webhook must not double-increment coupon usage
+        var webhook = new HttpRequestMessage(HttpMethod.Post, "/api/payments/webhook");
+        webhook.Headers.Add("Stripe-Signature", FakeStripeGateway.ValidSig);
+        webhook.Content = new StringContent($"evt_{Guid.NewGuid():N}|checkout.session.completed|{sessionId}", Encoding.UTF8, "application/json");
+        (await _client.SendAsync(webhook)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var coupon = await db.Coupons.FirstAsync(c => c.Code == couponCode);
+        coupon.UsedCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task ConfirmCheckout_ForAnotherStudent_ReturnsNotFound_AndUntrustedReturnUrlFallsBack()
+    {
+        var instructor = await RegisterUserAsync(Roles.Instructor);
+        var studentA = await RegisterUserAsync(Roles.Student);
+        var studentB = await RegisterUserAsync(Roles.Student);
+        var (courseId, _) = await SeedPaidCourseWithCouponAsync(instructor.UserId, 10m);
+
+        var req = new HttpRequestMessage(HttpMethod.Post, $"/api/payments/checkout/courses/{courseId}");
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", studentA.Token);
+        req.Content = JsonContent.Create(new CheckoutRequest(null, "https://evil.example/steal", "https://evil.example/cancel"));
+
+        var checkout = (await (await _client.SendAsync(req)).Content.ReadFromJsonAsync<CheckoutResponse>())!;
+        var sessionId = $"cs_test_{checkout.PaymentId}";
+
+        factory.Gateway.LastRequest!.SuccessUrl.Should().Be("https://localhost:7110/Payments/Success?session_id={CHECKOUT_SESSION_ID}");
+        factory.Gateway.LastRequest!.CancelUrl.Should().Be("https://localhost:7110/Payments/Cancel");
+
+        var confirmReq = new HttpRequestMessage(HttpMethod.Post, "/api/payments/checkout/confirm");
+        confirmReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", studentB.Token);
+        confirmReq.Content = JsonContent.Create(new ConfirmCheckoutRequest(sessionId));
+
+        (await _client.SendAsync(confirmReq)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+}
+
+public sealed class UnconfiguredStripeTests(AppFactory factory) : IClassFixture<AppFactory>
+{
+    private readonly HttpClient _client = factory.CreateClient();
+
+    [Fact]
+    public async Task Checkout_WhenStripeSecretKeyMissing_ReturnsUnprocessableWithClearMessage()
+    {
+        var instEmail = $"inst_{Guid.NewGuid():N}@test.local";
+        var stuEmail = $"stu_{Guid.NewGuid():N}@test.local";
+
+        var instRes = await _client.PostAsJsonAsync("/api/auth/register",
+            new { email = instEmail, password = "Passw0rd123", firstName = "Inst", lastName = "User", role = Roles.Instructor });
+        instRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var inst = (await instRes.Content.ReadFromJsonAsync<AuthResponse>())!;
+
+        var stuRes = await _client.PostAsJsonAsync("/api/auth/register",
+            new { email = stuEmail, password = "Passw0rd123", firstName = "Stu", lastName = "User", role = Roles.Student });
+        stuRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var stu = (await stuRes.Content.ReadFromJsonAsync<AuthResponse>())!;
+
+        int courseId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var cat = new Category { Name = $"Cat-{Guid.NewGuid():N}" };
+            db.Categories.Add(cat);
+            await db.SaveChangesAsync();
+
+            var sub = new SubCategory { Name = $"Sub-{Guid.NewGuid():N}", CategoryId = cat.Id };
+            db.SubCategories.Add(sub);
+            await db.SaveChangesAsync();
+
+            var course = new Course
+            {
+                Title = "Paid Course Unconfigured",
+                Description = "Desc",
+                Price = 100m,
+                Level = CourseLevel.Beginner,
+                Status = CourseStatus.Published,
+                InstructorId = inst.UserId,
+                SubCategoryId = sub.Id
+            };
+            db.Courses.Add(course);
+            await db.SaveChangesAsync();
+            courseId = course.Id;
+        }
+
+        var req = new HttpRequestMessage(HttpMethod.Post, $"/api/payments/checkout/courses/{courseId}");
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", stu.Token);
+        req.Content = JsonContent.Create(new CheckoutRequest(null));
+
+        var res = await _client.SendAsync(req);
+        res.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        var body = await res.Content.ReadAsStringAsync();
+        body.Should().Contain("Stripe payment gateway is not configured");
     }
 }

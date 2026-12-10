@@ -24,6 +24,17 @@ public sealed record CheckoutItem(
     decimal FinalAmount,
     string Currency);
 
+public sealed record PaymentConfirmationItem(
+    int PaymentId,
+    int EnrollmentId,
+    int CourseId,
+    string CourseTitle,
+    decimal Amount,
+    string Currency,
+    int PaymentStatus,
+    string EnrollmentStatus,
+    bool Activated);
+
 public sealed record CouponValidationItem(
     bool Valid,
     string? Reason,
@@ -61,8 +72,15 @@ public sealed partial class ApiClient
     public Task<ApiResult<EnrollmentItem>> EnrollFreeAsync(int courseId) =>
         Send<EnrollmentItem>(HttpMethod.Post, $"api/enrollments/courses/{courseId}", withToken: true);
 
-    public Task<ApiResult<CheckoutItem>> CheckoutAsync(int courseId, string? couponCode = null) =>
-        Send<CheckoutItem>(HttpMethod.Post, $"api/payments/checkout/courses/{courseId}", new { couponCode }, withToken: true);
+    public Task<ApiResult<CheckoutItem>> CheckoutAsync(
+        int courseId,
+        string? couponCode = null,
+        string? successUrl = null,
+        string? cancelUrl = null) =>
+        Send<CheckoutItem>(HttpMethod.Post, $"api/payments/checkout/courses/{courseId}", new { couponCode, successUrl, cancelUrl }, withToken: true);
+
+    public Task<ApiResult<PaymentConfirmationItem>> ConfirmCheckoutAsync(string sessionId) =>
+        Send<PaymentConfirmationItem>(HttpMethod.Post, "api/payments/checkout/confirm", new { sessionId }, withToken: true);
 
     public Task<ApiResult<List<EnrollmentItem>>> MyEnrollmentsAsync() =>
         Send<List<EnrollmentItem>>(HttpMethod.Get, "api/enrollments/mine", withToken: true);

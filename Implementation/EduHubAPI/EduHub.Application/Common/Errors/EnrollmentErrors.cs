@@ -40,5 +40,11 @@ public static partial class Errors
 
         public static readonly Error InvalidCoupon =
             new("Payment.InvalidCoupon", "The provided coupon code is invalid or expired.", ErrorType.Validation);
+
+        public static readonly Error SessionNotFound =
+            new("Payment.SessionNotFound", "Checkout session was not found.", ErrorType.NotFound);
+
+        public static readonly Error GatewayNotConfigured =
+            new("Payment.GatewayNotConfigured", "Stripe payment gateway is not configured on the server.", ErrorType.Unprocessable);
     }
 }
