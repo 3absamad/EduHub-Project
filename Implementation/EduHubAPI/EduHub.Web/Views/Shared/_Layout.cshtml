@@ -1,103 +1,266 @@
-﻿<!DOCTYPE html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] · EduHub</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+	<title>@ViewData["Title"] · EduHub</title>
+
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+		  rel="stylesheet" />
+
+	<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+	<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
+
 <partial name="_SupportChat" />
+
 <body>
-    <nav class="navbar navbar-expand-md navbar-eh sticky-top">
-        <div class="container">
-            <a class="navbar-brand brand" asp-controller="Home" asp-action="Index">EduHub</a>
-            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="nav">
-                <ul class="navbar-nav me-auto">
-                    <li class="nav-item"><a class="nav-link" asp-controller="Courses" asp-action="Index">Courses</a></li>
-                    @if (User.IsInRole("Student"))
-                    {
-                        <li class="nav-item"><a class="nav-link" asp-controller="Enrollments" asp-action="Mine">My enrollments</a></li>
-                    }
-                    @if (User.IsInRole("Instructor"))
-                    {
-                        <li class="nav-item"><a class="nav-link" asp-controller="Courses" asp-action="Mine">My courses</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="Courses" asp-action="Create">+ Create course</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="Analytics" asp-action="Instructor">Analytics</a></li>
-                    }
-                    @if (User.IsInRole("Admin"))
-                    {
-                        <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Index">Dashboard</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="AdminCourses" asp-action="Pending">Course approval</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="Coupons" asp-action="Index">Coupons</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Users">Users</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Settings">Settings</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="Analytics" asp-action="Admin">Analytics</a></li>
-                    }
-                </ul>
-                <ul class="navbar-nav align-items-md-center gap-2">
-                    @if (User.Identity?.IsAuthenticated == true)
-                    {
-                        var name = User.Identity.Name ?? "?";
-                        var role = User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Role)?.Value;
-                        <li class="nav-item">@await Component.InvokeAsync("NotificationBell")</li>
-                        <li class="nav-item d-flex align-items-center gap-2">
-                            <span class="avatar">@name.Substring(0, 1).ToUpper()</span>
-                            <span class="fw-semibold">@name</span>
-                            @if (role is not null)
-                            {
-                                <span class="role-pill">@role</span>
-                            }
-                        </li>
-                        <li class="nav-item">
-                            <form asp-controller="Account" asp-action="Logout" method="post">
-                                <button class="btn btn-ghost btn-sm">Log out</button>
-                            </form>
-                        </li>
-                    }
-                    else
-                    {
-                        <li class="nav-item"><a class="nav-link" asp-controller="Account" asp-action="Login">Log in</a></li>
-                        <li class="nav-item"><a class="btn btn-brand btn-sm px-3" asp-controller="Account" asp-action="Register">Sign up</a></li>
-                    }
-                </ul>
-            </div>
-        </div>
-    </nav>
 
-    <main class="container py-3">
-        @if (TempData["Success"] is string okMsg)
-        {
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
-                @okMsg
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        }
-        @if (TempData["Error"] is string errMsg)
-        {
-            <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                @errMsg
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        }
-        @RenderBody()
-    </main>
+	<!-- Navigation Bar -->
+	<nav class="navbar navbar-expand-md navbar-eh sticky-top">
+		<div class="container">
 
-    <footer class="footer">
-        <div class="container d-flex justify-content-between">
-            <span>&copy; 2026 EduHub</span>
-            <span>Learn. Teach. Grow.</span>
-        </div>
-    </footer>
+			<a class="navbar-brand brand"
+			   asp-controller="Home"
+			   asp-action="Index">
+				EduHub
+			</a>
 
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    @await RenderSectionAsync("Scripts", required: false)
+			<button class="navbar-toggler border-0"
+					type="button"
+					data-bs-toggle="collapse"
+					data-bs-target="#nav"
+					aria-label="Toggle navigation">
+				<span class="navbar-toggler-icon"></span>
+			</button>
+
+			<div class="collapse navbar-collapse" id="nav">
+
+				<ul class="navbar-nav me-auto">
+
+					<li class="nav-item">
+						<a class="nav-link"
+						   asp-controller="Courses"
+						   asp-action="Index">
+							Courses
+						</a>
+					</li>
+
+					@if (User.IsInRole("Student"))
+					{
+						<li class="nav-item">
+							<a class="nav-link"
+							   asp-controller="Enrollments"
+							   asp-action="Mine">
+								My enrollments
+							</a>
+						</li>
+					}
+
+					@if (User.IsInRole("Instructor"))
+					{
+						<li class="nav-item">
+							<a class="nav-link"
+							   asp-controller="Courses"
+							   asp-action="Mine">
+								My courses
+							</a>
+						</li>
+
+						<li class="nav-item">
+							<a class="nav-link"
+							   asp-controller="Courses"
+							   asp-action="Create">
+								+ Create course
+							</a>
+						</li>
+
+						<li class="nav-item">
+							<a class="nav-link"
+							   asp-controller="Analytics"
+							   asp-action="Instructor">
+								Analytics
+							</a>
+						</li>
+					}
+
+					@if (User.IsInRole("Admin"))
+					{
+						<li class="nav-item">
+							<a class="nav-link"
+							   asp-controller="Admin"
+							   asp-action="Index">
+								Dashboard
+							</a>
+						</li>
+
+						<li class="nav-item">
+							<a class="nav-link"
+							   asp-controller="AdminCourses"
+							   asp-action="Pending">
+								Course approval
+							</a>
+						</li>
+
+						<!-- Categories Management -->
+						<li class="nav-item">
+							<a class="nav-link"
+							   asp-controller="Categories"
+							   asp-action="Index">
+								Categories
+							</a>
+						</li>
+
+						<li class="nav-item">
+							<a class="nav-link"
+							   asp-controller="Coupons"
+							   asp-action="Index">
+								Coupons
+							</a>
+						</li>
+
+						<li class="nav-item">
+							<a class="nav-link"
+							   asp-controller="Admin"
+							   asp-action="Users">
+								Users
+							</a>
+						</li>
+
+						<li class="nav-item">
+							<a class="nav-link"
+							   asp-controller="Admin"
+							   asp-action="Settings">
+								Settings
+							</a>
+						</li>
+
+						<li class="nav-item">
+							<a class="nav-link"
+							   asp-controller="Analytics"
+							   asp-action="Admin">
+								Analytics
+							</a>
+						</li>
+					}
+
+				</ul>
+
+				<!-- User Navigation -->
+				<ul class="navbar-nav align-items-md-center gap-2">
+
+					@if (User.Identity?.IsAuthenticated == true)
+					{
+						var name = User.Identity.Name ?? "?";
+						var role = User.Claims.FirstOrDefault(
+							c => c.Type == System.Security.Claims.ClaimTypes.Role
+						)?.Value;
+
+						<li class="nav-item">
+							@await Component.InvokeAsync("NotificationBell")
+						</li>
+
+						<li class="nav-item d-flex align-items-center gap-2">
+							<span class="avatar">
+								@name.Substring(0, 1).ToUpper()
+							</span>
+
+							<span class="fw-semibold">@name</span>
+
+							@if (role is not null)
+							{
+								<span class="role-pill">@role</span>
+							}
+						</li>
+
+						<li class="nav-item">
+							<form asp-controller="Account"
+								  asp-action="Logout"
+								  method="post">
+								<button class="btn btn-ghost btn-sm">
+									Log out
+								</button>
+							</form>
+						</li>
+					}
+					else
+					{
+						<li class="nav-item">
+							<a class="nav-link"
+							   asp-controller="Account"
+							   asp-action="Login">
+								Log in
+							</a>
+						</li>
+
+						<li class="nav-item">
+							<a class="btn btn-brand btn-sm px-3"
+							   asp-controller="Account"
+							   asp-action="Register">
+								Sign up
+							</a>
+						</li>
+					}
+
+				</ul>
+
+			</div>
+		</div>
+	</nav>
+
+	<!-- Main Content -->
+	<main class="container py-3">
+
+		@if (TempData["Success"] is string okMsg)
+		{
+			<div class="alert alert-success alert-dismissible fade show"
+				 role="alert">
+				@okMsg
+
+				<button type="button"
+						class="btn-close"
+						data-bs-dismiss="alert"
+						aria-label="Close">
+				</button>
+			</div>
+		}
+
+		@if (TempData["Error"] is string errMsg)
+		{
+			<div class="alert alert-danger alert-dismissible fade show"
+				 role="alert">
+				@errMsg
+
+				<button type="button"
+						class="btn-close"
+						data-bs-dismiss="alert"
+						aria-label="Close">
+				</button>
+			</div>
+		}
+
+		@RenderBody()
+
+	</main>
+
+	<!-- Footer -->
+	<footer class="footer">
+		<div class="container d-flex justify-content-between">
+			<span>&copy; 2026 EduHub</span>
+			<span>Learn. Teach. Grow.</span>
+		</div>
+	</footer>
+
+	<!-- Scripts -->
+	<script src="~/lib/jquery/dist/jquery.min.js"></script>
+	<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+	@await RenderSectionAsync("Scripts", required: false)
+
 </body>
 </html>

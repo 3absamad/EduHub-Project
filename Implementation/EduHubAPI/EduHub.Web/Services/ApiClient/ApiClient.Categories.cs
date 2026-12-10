@@ -39,18 +39,27 @@ public class ApiClientCategories
     public async Task<List<CategoryDto>> GetCategoriesAsync(
         CancellationToken ct = default)
     {
-        return await _httpClient.GetFromJsonAsync<List<CategoryDto>>(
-            "api/categories",
-            ct) ?? new List<CategoryDto>();
+        using var request = CreateAuthorizedRequest(
+            HttpMethod.Get,
+            "api/categories");
+
+        using var response = await _httpClient.SendAsync(request, ct);
+
+        response.EnsureSuccessStatusCode();
+
+        return await response.Content.ReadFromJsonAsync<List<CategoryDto>>(
+            cancellationToken: ct) ?? new List<CategoryDto>();
     }
 
     public async Task<CategoryDto?> GetCategoryByIdAsync(
         int id,
         CancellationToken ct = default)
     {
-        var response = await _httpClient.GetAsync(
-            $"api/categories/{id}",
-            ct);
+        using var request = CreateAuthorizedRequest(
+            HttpMethod.Get,
+            $"api/categories/{id}");
+
+        using var response = await _httpClient.SendAsync(request, ct);
 
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             return null;
@@ -72,12 +81,15 @@ public class ApiClientCategories
         request.Content = JsonContent.Create(dto);
 
         using var response = await _httpClient.SendAsync(request, ct);
+
         response.EnsureSuccessStatusCode();
 
         var result = await response.Content.ReadFromJsonAsync<CategoryIdResponse>(
             cancellationToken: ct);
 
-        return result?.Id ?? 0;
+        return result?.Id
+            ?? throw new InvalidOperationException(
+                "The API did not return a category ID.");
     }
 
     public async Task UpdateCategoryAsync(
@@ -92,6 +104,7 @@ public class ApiClientCategories
         request.Content = JsonContent.Create(dto);
 
         using var response = await _httpClient.SendAsync(request, ct);
+
         response.EnsureSuccessStatusCode();
     }
 
@@ -104,6 +117,7 @@ public class ApiClientCategories
             $"api/admin/categories/{id}");
 
         using var response = await _httpClient.SendAsync(request, ct);
+
         response.EnsureSuccessStatusCode();
     }
 
@@ -119,12 +133,15 @@ public class ApiClientCategories
         request.Content = JsonContent.Create(dto);
 
         using var response = await _httpClient.SendAsync(request, ct);
+
         response.EnsureSuccessStatusCode();
 
         var result = await response.Content.ReadFromJsonAsync<CategoryIdResponse>(
             cancellationToken: ct);
 
-        return result?.Id ?? 0;
+        return result?.Id
+            ?? throw new InvalidOperationException(
+                "The API did not return a subcategory ID.");
     }
 
     public async Task UpdateSubCategoryAsync(
@@ -139,6 +156,7 @@ public class ApiClientCategories
         request.Content = JsonContent.Create(dto);
 
         using var response = await _httpClient.SendAsync(request, ct);
+
         response.EnsureSuccessStatusCode();
     }
 
@@ -151,6 +169,7 @@ public class ApiClientCategories
             $"api/admin/subcategories/{id}");
 
         using var response = await _httpClient.SendAsync(request, ct);
+
         response.EnsureSuccessStatusCode();
     }
 
