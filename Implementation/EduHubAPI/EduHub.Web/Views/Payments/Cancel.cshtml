@@ -1,5 +1,6 @@
 @{
     ViewData["Title"] = "Payment Cancelled";
+    var courseId = ViewData["CourseId"] as int?;
 }
 
 <div class="card shadow-sm mx-auto my-5" style="max-width: 540px;">
@@ -9,8 +10,12 @@
         <p class="text-muted mb-4">
             Your payment was not completed. No charges were made, and you can retry anytime.
         </p>
-        <div class="d-flex justify-content-center gap-2">
-            <a asp-controller="Courses" asp-action="Index" class="btn btn-outline-primary">Back to Courses</a>
+        <div class="d-flex justify-content-center flex-wrap gap-2">
+            @if (courseId.HasValue)
+            {
+                <a asp-controller="Courses" asp-action="Details" asp-route-id="@courseId.Value" class="btn btn-brand">Back to Course</a>
+            }
+            <a asp-controller="Courses" asp-action="Index" class="btn btn-outline-primary">Browse Courses</a>
         </div>
     </div>
 </div>

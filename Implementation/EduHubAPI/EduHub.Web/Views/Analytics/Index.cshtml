@@ -1,5 +1,63 @@
-@model System.Text.Json.JsonElement?
-@{ViewData["Title"]="Analytics";}
-<div class="container py-4"><h1>Analytics</h1><p class="text-muted">Performance overview from EduHub.</p>
-@if(ViewBag.Error is string error && !string.IsNullOrWhiteSpace(error)){<div class="alert alert-danger">@error</div>}
-@if(Model.HasValue){<div class="card border-0 shadow-sm"><div class="card-body"><pre class="mb-0" style="white-space:pre-wrap">@System.Text.Json.JsonSerializer.Serialize(Model.Value,new System.Text.Json.JsonSerializerOptions{WriteIndented=true})</pre></div></div>}</div>
+@using System.Text.Json
+@using System.Text.RegularExpressions
+@model object?
+@{
+    ViewData["Title"] = "Analytics";
+    static string FormatLabel(string name) => Regex.Replace(name, "([a-z])([A-Z])", "$1 $2");
+    static string FormatValue(string name, JsonElement val)
+    {
+        if (val.ValueKind == JsonValueKind.Number && name.Contains("Rate", StringComparison.OrdinalIgnoreCase))
+            return $"{val}%";
+        return val.ValueKind == JsonValueKind.Null ? "—" : val.ToString();
+    }
+}
+
+<div class="page-head">
+    <h2>Analytics</h2>
+    <p class="text-muted mb-0">Performance overview from EduHub.</p>
+</div>
+
+@if (ViewBag.Error is string error && !string.IsNullOrWhiteSpace(error))
+{
+    <div class="alert alert-danger">@error</div>
+}
+else if (Model is not null)
+{
+    var root = JsonSerializer.SerializeToElement(Model);
+    if (root.ValueKind == JsonValueKind.Object)
+    {
+        var scalars = root.EnumerateObject()
+            .Where(p => p.Value.ValueKind is not JsonValueKind.Object and not JsonValueKind.Array)
+            .ToList();
+        var collections = root.EnumerateObject()
+            .Where(p => p.Value.ValueKind is JsonValueKind.Object or JsonValueKind.Array)
+            .ToList();
+
+        if (scalars.Count > 0)
+        {
+            <div class="row g-3 mb-4">
+                @foreach (var prop in scalars)
+                {
+                    <div class="col-sm-6 col-md-4 col-lg-3">
+                        <div class="card shadow-sm h-100 border-start border-4 border-primary">
+                            <div class="card-body">
+                                <div class="text-muted small fw-semibold">@FormatLabel(prop.Name)</div>
+                                <div class="display-6 fw-bold mt-1">@FormatValue(prop.Name, prop.Value)</div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        @foreach (var prop in collections)
+        {
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-white fw-bold">@FormatLabel(prop.Name)</div>
+                <div class="card-body">
+                    <pre class="mb-0 small" style="white-space:pre-wrap">@JsonSerializer.Serialize(prop.Value, new JsonSerializerOptions { WriteIndented = true })</pre>
+                </div>
+            </div>
+        }
+    }
+}

@@ -36,7 +36,6 @@
 					data-bs-toggle="collapse"
 					data-bs-target="#nav"
 					aria-label="Toggle navigation">
-
 				<span class="navbar-toggler-icon"></span>
 			</button>
 
@@ -80,10 +79,26 @@
 								+ Create course
 							</a>
 						</li>
+
+						<li class="nav-item">
+							<a class="nav-link"
+							   asp-controller="Analytics"
+							   asp-action="Instructor">
+								Analytics
+							</a>
+						</li>
 					}
 
 					@if (User.IsInRole("Admin"))
 					{
+						<li class="nav-item">
+							<a class="nav-link"
+							   asp-controller="Admin"
+							   asp-action="Index">
+								Dashboard
+							</a>
+						</li>
+
 						<li class="nav-item">
 							<a class="nav-link"
 							   asp-controller="AdminCourses"
@@ -124,6 +139,14 @@
 								Settings
 							</a>
 						</li>
+
+						<li class="nav-item">
+							<a class="nav-link"
+							   asp-controller="Analytics"
+							   asp-action="Admin">
+								Analytics
+							</a>
+						</li>
 					}
 
 				</ul>
@@ -143,7 +166,6 @@
 						</li>
 
 						<li class="nav-item d-flex align-items-center gap-2">
-
 							<span class="avatar">
 								@name.Substring(0, 1).ToUpper()
 							</span>
@@ -154,18 +176,15 @@
 							{
 								<span class="role-pill">@role</span>
 							}
-
 						</li>
 
 						<li class="nav-item">
 							<form asp-controller="Account"
 								  asp-action="Logout"
 								  method="post">
-
 								<button class="btn btn-ghost btn-sm">
 									Log out
 								</button>
-
 							</form>
 						</li>
 					}
@@ -201,7 +220,6 @@
 		{
 			<div class="alert alert-success alert-dismissible fade show"
 				 role="alert">
-
 				@okMsg
 
 				<button type="button"
@@ -209,7 +227,6 @@
 						data-bs-dismiss="alert"
 						aria-label="Close">
 				</button>
-
 			</div>
 		}
 
@@ -217,7 +234,6 @@
 		{
 			<div class="alert alert-danger alert-dismissible fade show"
 				 role="alert">
-
 				@errMsg
 
 				<button type="button"
@@ -225,7 +241,6 @@
 						data-bs-dismiss="alert"
 						aria-label="Close">
 				</button>
-
 			</div>
 		}
 
@@ -236,11 +251,8 @@
 	<!-- Footer -->
 	<footer class="footer">
 		<div class="container d-flex justify-content-between">
-
 			<span>&copy; 2026 EduHub</span>
-
 			<span>Learn. Teach. Grow.</span>
-
 		</div>
 	</footer>
 

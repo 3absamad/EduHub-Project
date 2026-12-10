@@ -9,6 +9,10 @@ using EduHub.Domain.Entities.Transactions;
 using EduHub.Domain.Entities.UserManagment;
 using EduHub.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
+using Stripe;
+using Coupon = EduHub.Domain.Entities.Transactions.Coupon;
 
 namespace EduHub.Infrastructure.Services;
 
@@ -17,7 +21,9 @@ public sealed class PaymentService(
     IUnitOfWork unitOfWork,
     ICurrentUserService currentUser,
     IStripeGateway stripeGateway,
-    INotificationService notifications) : IPaymentService
+    INotificationService notifications,
+    IOptions<StripeOptions> stripeOptions,
+    IConfiguration configuration) : IPaymentService
 {
     private const string DefaultCurrency = "EGP";
 
@@ -161,16 +167,33 @@ public sealed class PaymentService(
 
         await unitOfWork.SaveChangesAsync(ct);
 
-        var session = await stripeGateway.CreateCheckoutSessionAsync(
-            new StripeCheckoutSessionRequest(
-                course.Id,
-                course.Title,
-                finalPrice,
-                DefaultCurrency,
-                payment.PaymentId,
-                pendingEnrollment.EnrollmentId,
-                studentEmail),
-            ct);
+        var successUrl = ResolveReturnUrl(request.SuccessUrl, stripeOptions.Value.SuccessUrl);
+        var cancelUrl = ResolveReturnUrl(request.CancelUrl, stripeOptions.Value.CancelUrl);
+
+        StripeCheckoutSessionResult session;
+        try
+        {
+            session = await stripeGateway.CreateCheckoutSessionAsync(
+                new StripeCheckoutSessionRequest(
+                    course.Id,
+                    course.Title,
+                    finalPrice,
+                    DefaultCurrency,
+                    payment.PaymentId,
+                    pendingEnrollment.EnrollmentId,
+                    studentEmail,
+                    successUrl,
+                    cancelUrl),
+                ct);
+        }
+        catch (InvalidOperationException)
+        {
+            return Result<CheckoutResponse>.Fail(Errors.Payment.GatewayNotConfigured);
+        }
+        catch (StripeException ex)
+        {
+            return Result<CheckoutResponse>.Fail(ErrorType.Unprocessable, $"Stripe checkout failed: {ex.StripeError?.Message ?? ex.Message}");
+        }
 
         payment.StripeSessionId = session.SessionId;
         paymentRepo.Update(payment);
@@ -183,6 +206,63 @@ public sealed class PaymentService(
             payment.PaymentId,
             finalPrice,
             DefaultCurrency));
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<PaymentConfirmationResponse>> ConfirmCheckoutAsync(string sessionId, CancellationToken ct = default)
+    {
+        if (!currentUser.UserId.HasValue)
+            return Result<PaymentConfirmationResponse>.Fail(Errors.Unauthorized);
+
+        if (string.IsNullOrWhiteSpace(sessionId))
+            return Result<PaymentConfirmationResponse>.Fail(ErrorType.Validation, "Stripe session ID is required.");
+
+        var studentId = currentUser.UserId.Value;
+
+        var payment = await unitOfWork.Repository<Payment>()
+            .Query()
+            .Include(p => p.Enrollment)
+            .ThenInclude(e => e.Course)
+            .Include(p => p.Coupon)
+            .FirstOrDefaultAsync(p => p.StripeSessionId == sessionId && p.Enrollment.StudentId == studentId, ct);
+
+        if (payment is null)
+            return Result<PaymentConfirmationResponse>.Fail(Errors.Payment.SessionNotFound);
+
+        if (payment.TransactionStatus == PaymentStatus.Paid &&
+            payment.Enrollment.Status == EnrollmentStatuses.Active)
+        {
+            return Result<PaymentConfirmationResponse>.Success(ToConfirmationResponse(payment));
+        }
+
+        var stripeSession = await stripeGateway.GetCheckoutSessionAsync(sessionId, ct);
+        if (stripeSession is not null)
+        {
+            if (string.Equals(stripeSession.PaymentStatus, "paid", StringComparison.OrdinalIgnoreCase))
+            {
+                var newlyActivated = ActivatePaidPayment(payment);
+                await unitOfWork.SaveChangesAsync(ct);
+
+                if (newlyActivated)
+                {
+                    await NotifyEnrollmentAsync(
+                        payment.Enrollment.StudentId,
+                        payment.Enrollment.Course.InstructorId,
+                        payment.Enrollment.CourseId,
+                        payment.Enrollment.Course.Title,
+                        ct);
+                }
+            }
+            else if (string.Equals(stripeSession.Status, "expired", StringComparison.OrdinalIgnoreCase) &&
+                     payment.TransactionStatus == PaymentStatus.Pending)
+            {
+                payment.TransactionStatus = PaymentStatus.Cancelled;
+                unitOfWork.Repository<Payment>().Update(payment);
+                await unitOfWork.SaveChangesAsync(ct);
+            }
+        }
+
+        return Result<PaymentConfirmationResponse>.Success(ToConfirmationResponse(payment));
     }
 
     /// <inheritdoc />
@@ -216,33 +296,24 @@ public sealed class PaymentService(
             {
                 if (evt.Type == "checkout.session.completed")
                 {
-                    payment.TransactionStatus = PaymentStatus.Paid;
-                    payment.PaymentDate = DateTime.UtcNow;
-                    paymentRepo.Update(payment);
-
-                    payment.Enrollment.Status = EnrollmentStatuses.Active;
-                    payment.Enrollment.EnrollmentDate = DateTime.UtcNow;
-                    unitOfWork.Repository<Enrollment>().Update(payment.Enrollment);
-
-                    if (payment.Coupon is not null)
-                    {
-                        payment.Coupon.UsedCount += 1;
-                        unitOfWork.Repository<Coupon>().Update(payment.Coupon);
-                    }
-
+                    var newlyActivated = ActivatePaidPayment(payment);
                     await unitOfWork.SaveChangesAsync(ct);
 
-                    await NotifyEnrollmentAsync(
-                        payment.Enrollment.StudentId,
-                        payment.Enrollment.Course.InstructorId,
-                        payment.Enrollment.CourseId,
-                        payment.Enrollment.Course.Title,
-                        ct);
+                    if (newlyActivated)
+                    {
+                        await NotifyEnrollmentAsync(
+                            payment.Enrollment.StudentId,
+                            payment.Enrollment.Course.InstructorId,
+                            payment.Enrollment.CourseId,
+                            payment.Enrollment.Course.Title,
+                            ct);
+                    }
 
                     return Result.Success();
                 }
 
-                if (evt.Type is "checkout.session.expired" or "checkout.session.async_payment_failed")
+                if (evt.Type is "checkout.session.expired" or "checkout.session.async_payment_failed" &&
+                    payment.TransactionStatus == PaymentStatus.Pending)
                 {
                     payment.TransactionStatus = evt.Type == "checkout.session.expired"
                         ? PaymentStatus.Cancelled
@@ -282,6 +353,69 @@ public sealed class PaymentService(
             .ToListAsync(ct);
 
         return Result<IReadOnlyList<PaymentResponse>>.Success(items);
+    }
+
+    private bool ActivatePaidPayment(Payment payment)
+    {
+        if (payment.TransactionStatus == PaymentStatus.Paid &&
+            payment.Enrollment.Status == EnrollmentStatuses.Active)
+        {
+            return false;
+        }
+
+        payment.TransactionStatus = PaymentStatus.Paid;
+        payment.PaymentDate = DateTime.UtcNow;
+        unitOfWork.Repository<Payment>().Update(payment);
+
+        payment.Enrollment.Status = EnrollmentStatuses.Active;
+        payment.Enrollment.EnrollmentDate = DateTime.UtcNow;
+        unitOfWork.Repository<Enrollment>().Update(payment.Enrollment);
+
+        if (payment.Coupon is not null)
+        {
+            payment.Coupon.UsedCount += 1;
+            unitOfWork.Repository<Coupon>().Update(payment.Coupon);
+        }
+
+        return true;
+    }
+
+    private static PaymentConfirmationResponse ToConfirmationResponse(Payment payment) =>
+        new(
+            payment.PaymentId,
+            payment.EnrollmentId,
+            payment.Enrollment.CourseId,
+            payment.Enrollment.Course.Title,
+            payment.Amount,
+            payment.Currency,
+            payment.TransactionStatus,
+            payment.Enrollment.Status,
+            payment.Enrollment.Status == EnrollmentStatuses.Active);
+
+    private string ResolveReturnUrl(string? requestedUrl, string fallbackUrl)
+    {
+        if (string.IsNullOrWhiteSpace(requestedUrl))
+            return fallbackUrl;
+
+        if (!Uri.TryCreate(requestedUrl, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            return fallbackUrl;
+        }
+
+        var origin = uri.GetLeftPart(UriPartial.Authority);
+        var allowedOrigins = configuration.GetSection("AllowedOrigins").Get<string[]>() ?? [];
+
+        if (allowedOrigins.Any(o => string.Equals(o.TrimEnd('/'), origin, StringComparison.OrdinalIgnoreCase)))
+            return requestedUrl;
+
+        if (Uri.TryCreate(fallbackUrl, UriKind.Absolute, out var fallbackUri) &&
+            string.Equals(fallbackUri.GetLeftPart(UriPartial.Authority), origin, StringComparison.OrdinalIgnoreCase))
+        {
+            return requestedUrl;
+        }
+
+        return fallbackUrl;
     }
 
     private async Task NotifyEnrollmentAsync(int studentId, int instructorId, int courseId, string courseTitle, CancellationToken ct)

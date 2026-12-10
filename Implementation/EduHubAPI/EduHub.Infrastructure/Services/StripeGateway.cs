@@ -15,6 +15,9 @@ public sealed class StripeGateway(IOptions<StripeOptions> options) : IStripeGate
         StripeCheckoutSessionRequest request,
         CancellationToken ct = default)
     {
+        if (string.IsNullOrWhiteSpace(_options.SecretKey))
+            throw new InvalidOperationException("Stripe secret key is not configured.");
+
         var client = new StripeClient(_options.SecretKey);
         var service = new SessionService(client);
 
@@ -22,8 +25,8 @@ public sealed class StripeGateway(IOptions<StripeOptions> options) : IStripeGate
         {
             Mode = "payment",
             CustomerEmail = string.IsNullOrWhiteSpace(request.CustomerEmail) ? null : request.CustomerEmail,
-            SuccessUrl = _options.SuccessUrl,
-            CancelUrl = _options.CancelUrl,
+            SuccessUrl = string.IsNullOrWhiteSpace(request.SuccessUrl) ? _options.SuccessUrl : request.SuccessUrl,
+            CancelUrl = string.IsNullOrWhiteSpace(request.CancelUrl) ? _options.CancelUrl : request.CancelUrl,
             LineItems =
             [
                 new SessionLineItemOptions
@@ -50,6 +53,30 @@ public sealed class StripeGateway(IOptions<StripeOptions> options) : IStripeGate
 
         var session = await service.CreateAsync(sessionOptions, cancellationToken: ct);
         return new StripeCheckoutSessionResult(session.Id, session.Url);
+    }
+
+    /// <inheritdoc />
+    public async Task<StripeCheckoutSessionStatus?> GetCheckoutSessionAsync(
+        string sessionId,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(_options.SecretKey) || string.IsNullOrWhiteSpace(sessionId))
+            return null;
+
+        try
+        {
+            var client = new StripeClient(_options.SecretKey);
+            var service = new SessionService(client);
+            var session = await service.GetAsync(sessionId, cancellationToken: ct);
+            return new StripeCheckoutSessionStatus(
+                session.Id,
+                session.Status ?? string.Empty,
+                session.PaymentStatus ?? string.Empty);
+        }
+        catch (StripeException)
+        {
+            return null;
+        }
     }
 
     /// <inheritdoc />

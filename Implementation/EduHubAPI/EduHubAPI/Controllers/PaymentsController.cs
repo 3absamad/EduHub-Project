@@ -39,6 +39,26 @@ public sealed class PaymentsController(IPaymentService paymentService) : Control
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
 
+    /// <summary>Verifies a Stripe Checkout Session after browser redirect and activates enrollment if paid.</summary>
+    /// <param name="request">The Stripe Checkout Session identifier.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>Current payment and enrollment confirmation status.</returns>
+    /// <response code="200">Session status retrieved and processed.</response>
+    /// <response code="400">Session ID is missing or invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="404">Checkout session not found for this student.</response>
+    [HttpPost("checkout/confirm")]
+    [Authorize(Roles = Roles.Student)]
+    [ProducesResponseType(typeof(PaymentConfirmationResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ConfirmCheckout([FromBody] ConfirmCheckoutRequest request, CancellationToken ct)
+    {
+        var result = await paymentService.ConfirmCheckoutAsync(request.SessionId, ct);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+
     /// <summary>Receives Stripe webhook events after verifying the Stripe-Signature header.</summary>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>200 OK if processed or already handled; 400 Bad Request if signature is invalid.</returns>

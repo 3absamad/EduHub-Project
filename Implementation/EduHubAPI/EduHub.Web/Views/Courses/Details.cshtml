@@ -86,7 +86,7 @@ else
                     <img src="@c.ThumbnailUrl" class="card-img-top" alt="@c.Title" style="max-height: 200px; object-fit: cover;" />
                 }
                 <div class="card-body">
-                    <div class="h3 fw-bold mb-3">@(c.Price == 0 ? "Free" : c.Price.ToString("C2"))</div>
+                    <div class="h3 fw-bold mb-3">@(c.Price == 0 ? "Free" : $"{c.Price:0.00} EGP")</div>
 
                     @if (User.Identity?.IsAuthenticated != true)
                     {
@@ -126,13 +126,21 @@ else
                                     </div>
                                     <div id="couponFeedback" class="small mt-1"></div>
                                 </div>
-                                <button type="submit" class="btn btn-brand w-100 mt-2">Buy Now with Stripe</button>
+                                <button type="submit" class="btn btn-brand w-100 mt-2" id="checkoutSubmitBtn">Buy Now with Stripe</button>
                             </form>
                         }
                     }
-                    else if (User.IsInRole("Instructor") || User.IsInRole("Admin"))
+                                        else if (User.IsInRole("Instructor") || User.IsInRole("Admin"))
                     {
                         <a asp-action="Manage" asp-route-id="@c.Id" class="btn btn-outline-primary w-100">Manage Course</a>
+                    }
+
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <hr />
+                        <a asp-controller="CourseCommunity" asp-action="Announcements" asp-route-courseId="@c.Id" class="btn btn-outline-secondary w-100">
+                            📢 Course Announcements
+                        </a>
                     }
                 </div>
             </div>
@@ -142,6 +150,14 @@ else
 
 @section Scripts {
     <script>
+        document.getElementById('checkoutForm')?.addEventListener('submit', () => {
+            const btn = document.getElementById('checkoutSubmitBtn');
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Redirecting to Stripe...';
+            }
+        });
+
         document.getElementById('validateCouponBtn')?.addEventListener('click', async () => {
             const code = document.getElementById('couponCodeInput').value.trim();
             const feedback = document.getElementById('couponFeedback');
@@ -151,18 +167,23 @@ else
                 return;
             }
             const form = new URLSearchParams({ code, courseId: '@(c?.Id ?? 0)' });
-            const res = await fetch('@Url.Action("ValidateCoupon", "Payments")', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: form
-            });
-            const data = await res.json();
-            if (data.valid) {
-                feedback.className = 'small mt-1 text-success fw-semibold';
-                feedback.textContent = `Valid! Discount: ${data.discountAmount} · Final price: ${data.finalPrice}`;
-            } else {
+            try {
+                const res = await fetch('@Url.Action("ValidateCoupon", "Payments")', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: form
+                });
+                const data = await res.json();
+                if (res.ok && data.valid) {
+                    feedback.className = 'small mt-1 text-success fw-semibold';
+                    feedback.textContent = `Valid! Discount: ${Number(data.discountAmount).toFixed(2)} EGP · Final price: ${Number(data.finalPrice).toFixed(2)} EGP`;
+                } else {
+                    feedback.className = 'small mt-1 text-danger';
+                    feedback.textContent = data.reason || 'Invalid coupon.';
+                }
+            } catch {
                 feedback.className = 'small mt-1 text-danger';
-                feedback.textContent = data.reason || 'Invalid coupon.';
+                feedback.textContent = 'Could not validate coupon right now.';
             }
         });
     </script>

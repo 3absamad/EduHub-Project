@@ -11,7 +11,7 @@ public sealed class StripeOptions
     /// <summary>Gets or sets the Stripe webhook signing secret.</summary>
     public string WebhookSecret { get; set; } = string.Empty;
     /// <summary>Gets or sets the checkout success URL.</summary>
-    public string SuccessUrl { get; set; } = "https://localhost:7001/Payments/Success?session_id={CHECKOUT_SESSION_ID}";
+    public string SuccessUrl { get; set; } = "https://localhost:7110/Payments/Success?session_id={CHECKOUT_SESSION_ID}";
     /// <summary>Gets or sets the checkout cancellation URL.</summary>
-    public string CancelUrl { get; set; } = "https://localhost:7001/Payments/Cancel";
+    public string CancelUrl { get; set; } = "https://localhost:7110/Payments/Cancel";
 }

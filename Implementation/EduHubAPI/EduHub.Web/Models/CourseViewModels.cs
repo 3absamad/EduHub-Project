@@ -51,3 +51,20 @@ public sealed class MyEnrollmentsViewModel
     public ApiResult<List<EnrollmentItem>> Enrollments { get; set; } = default!;
     public ApiResult<List<PaymentHistoryItem>> Payments { get; set; } = default!;
 }
+
+public sealed class PaymentSuccessViewModel
+{
+    public string? SessionId { get; set; }
+    public bool EnrolledDirectly { get; set; }
+    public int? CourseId { get; set; }
+    public ApiResult<PaymentConfirmationItem>? Confirmation { get; set; }
+}
+
+public sealed class AdminDashboardViewModel
+{
+    public int PendingCoursesCount { get; set; }
+    public List<Course> PendingCourses { get; set; } = [];
+    public int TotalUsersCount { get; set; }
+    public int TotalCouponsCount { get; set; }
+    public int SettingsCount { get; set; }
+}
