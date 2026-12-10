@@ -36,9 +36,17 @@ public class CategoriesController : Controller
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
-        var categories = await _categoriesApi.GetCategoriesAsync(ct);
-
-        return View("~/Views/Admin/Categories.cshtml", categories);
+        try
+        {
+            var categories = await _categoriesApi.GetCategoriesAsync(ct);
+            return View("~/Views/Admin/Categories.cshtml", categories);
+        }
+        catch (HttpRequestException)
+        {
+            TempData["Error"] = "Unable to connect to the API. Please try again.";
+            return View("~/Views/Admin/Categories.cshtml",
+                Array.Empty<CategoryDto>());
+        }
     }
 
     [HttpPost]
@@ -48,11 +56,20 @@ public class CategoriesController : Controller
         CancellationToken ct)
     {
         if (!ModelState.IsValid)
+        {
+            TempData["Error"] = "Please enter valid category information.";
             return RedirectToAction(nameof(Index));
+        }
 
-        await _categoriesApi.CreateCategoryAsync(dto, ct);
-
-        TempData["Success"] = "Category created successfully.";
+        try
+        {
+            await _categoriesApi.CreateCategoryAsync(dto, ct);
+            TempData["Success"] = "Category created successfully.";
+        }
+        catch (HttpRequestException)
+        {
+            TempData["Error"] = "Unable to create category. Please try again.";
+        }
 
         return RedirectToAction(nameof(Index));
     }
@@ -65,11 +82,20 @@ public class CategoriesController : Controller
         CancellationToken ct)
     {
         if (!ModelState.IsValid)
+        {
+            TempData["Error"] = "Please enter valid category information.";
             return RedirectToAction(nameof(Index));
+        }
 
-        await _categoriesApi.UpdateCategoryAsync(id, dto, ct);
-
-        TempData["Success"] = "Category updated successfully.";
+        try
+        {
+            await _categoriesApi.UpdateCategoryAsync(id, dto, ct);
+            TempData["Success"] = "Category updated successfully.";
+        }
+        catch (HttpRequestException)
+        {
+            TempData["Error"] = "Unable to update category. Please try again.";
+        }
 
         return RedirectToAction(nameof(Index));
     }
@@ -80,9 +106,15 @@ public class CategoriesController : Controller
         int id,
         CancellationToken ct)
     {
-        await _categoriesApi.DeleteCategoryAsync(id, ct);
-
-        TempData["Success"] = "Category deleted successfully.";
+        try
+        {
+            await _categoriesApi.DeleteCategoryAsync(id, ct);
+            TempData["Success"] = "Category deleted successfully.";
+        }
+        catch (HttpRequestException)
+        {
+            TempData["Error"] = "Unable to delete category. Please try again.";
+        }
 
         return RedirectToAction(nameof(Index));
     }
@@ -95,11 +127,20 @@ public class CategoriesController : Controller
         CancellationToken ct)
     {
         if (!ModelState.IsValid)
+        {
+            TempData["Error"] = "Please enter valid subcategory information.";
             return RedirectToAction(nameof(Index));
+        }
 
-        await _categoriesApi.CreateSubCategoryAsync(categoryId, dto, ct);
-
-        TempData["Success"] = "Subcategory created successfully.";
+        try
+        {
+            await _categoriesApi.CreateSubCategoryAsync(categoryId, dto, ct);
+            TempData["Success"] = "Subcategory created successfully.";
+        }
+        catch (HttpRequestException)
+        {
+            TempData["Error"] = "Unable to create subcategory. Please try again.";
+        }
 
         return RedirectToAction(nameof(Index));
     }
@@ -112,11 +153,20 @@ public class CategoriesController : Controller
         CancellationToken ct)
     {
         if (!ModelState.IsValid)
+        {
+            TempData["Error"] = "Please enter valid subcategory information.";
             return RedirectToAction(nameof(Index));
+        }
 
-        await _categoriesApi.UpdateSubCategoryAsync(id, dto, ct);
-
-        TempData["Success"] = "Subcategory updated successfully.";
+        try
+        {
+            await _categoriesApi.UpdateSubCategoryAsync(id, dto, ct);
+            TempData["Success"] = "Subcategory updated successfully.";
+        }
+        catch (HttpRequestException)
+        {
+            TempData["Error"] = "Unable to update subcategory. Please try again.";
+        }
 
         return RedirectToAction(nameof(Index));
     }
@@ -127,9 +177,15 @@ public class CategoriesController : Controller
         int id,
         CancellationToken ct)
     {
-        await _categoriesApi.DeleteSubCategoryAsync(id, ct);
-
-        TempData["Success"] = "Subcategory deleted successfully.";
+        try
+        {
+            await _categoriesApi.DeleteSubCategoryAsync(id, ct);
+            TempData["Success"] = "Subcategory deleted successfully.";
+        }
+        catch (HttpRequestException)
+        {
+            TempData["Error"] = "Unable to delete subcategory. Please try again.";
+        }
 
         return RedirectToAction(nameof(Index));
     }

@@ -1,4 +1,5 @@
 
+using EduHub.Web;
 using EduHub.Web.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
@@ -15,13 +16,17 @@ public class Program
 
         // Main API Client
         builder.Services.AddHttpClient<ApiClient>(client =>
-            client.BaseAddress = new Uri(
-                builder.Configuration["Api:BaseUrl"]!));
+        {
+            var baseUrl = builder.Configuration["Api:BaseUrl"];
 
-        // Categories and Auth API Clients
+            client.BaseAddress = new Uri(baseUrl!);
+        });
+
+        // Shared API Client for Categories and Authentication
         builder.Services.AddHttpClient("EduHubApi", client =>
         {
-            var baseUrl = builder.Configuration["ApiSettings:BaseUrl"];
+            var baseUrl = builder.Configuration["Api:BaseUrl"];
+
             client.BaseAddress = new Uri(baseUrl!);
         });
 
@@ -42,7 +47,8 @@ public class Program
         builder.Services.AddScoped<AuthCookieEvents>();
 
         builder.Services
-            .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+            .AddAuthentication(
+                CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>
             {
                 options.Cookie.Name = "eduhub.auth";
