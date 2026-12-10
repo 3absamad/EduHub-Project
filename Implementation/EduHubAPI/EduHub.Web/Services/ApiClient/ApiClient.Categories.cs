@@ -6,11 +6,15 @@ using Microsoft.AspNetCore.Authentication;
 
 namespace EduHub.Web.Services;
 
+/// <summary>HTTP client for reading and administering course categories and subcategories.</summary>
 public class ApiClientCategories
 {
     private readonly HttpClient _httpClient;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
+    /// <summary>Initializes a new instance of <see cref="ApiClientCategories"/>.</summary>
+    /// <param name="httpClientFactory">The HTTP client factory.</param>
+    /// <param name="httpContextAccessor">The HTTP context accessor.</param>
     public ApiClientCategories(
         IHttpClientFactory httpClientFactory,
         IHttpContextAccessor httpContextAccessor)
@@ -40,6 +44,7 @@ public class ApiClientCategories
         return request;
     }
 
+    /// <summary>Gets all categories and their subcategories.</summary>
     public async Task<List<CategoryDto>> GetCategoriesAsync(
         CancellationToken ct = default)
     {
@@ -55,6 +60,7 @@ public class ApiClientCategories
             cancellationToken: ct) ?? new List<CategoryDto>();
     }
 
+    /// <summary>Gets a single category by identifier.</summary>
     public async Task<CategoryDto?> GetCategoryByIdAsync(
         int id,
         CancellationToken ct = default)
@@ -74,6 +80,7 @@ public class ApiClientCategories
             cancellationToken: ct);
     }
 
+    /// <summary>Creates a new category and returns its identifier.</summary>
     public async Task<int> CreateCategoryAsync(
         CreateCategoryDto dto,
         CancellationToken ct = default)
@@ -96,6 +103,7 @@ public class ApiClientCategories
                 "The API did not return a category ID.");
     }
 
+    /// <summary>Updates an existing category.</summary>
     public async Task UpdateCategoryAsync(
         int id,
         UpdateCategoryDto dto,
@@ -112,6 +120,7 @@ public class ApiClientCategories
         response.EnsureSuccessStatusCode();
     }
 
+    /// <summary>Deletes a category by identifier.</summary>
     public async Task DeleteCategoryAsync(
         int id,
         CancellationToken ct = default)
@@ -125,6 +134,7 @@ public class ApiClientCategories
         response.EnsureSuccessStatusCode();
     }
 
+    /// <summary>Creates a subcategory under a parent category and returns its identifier.</summary>
     public async Task<int> CreateSubCategoryAsync(
         int categoryId,
         CreateSubCategoryDto dto,
@@ -148,6 +158,7 @@ public class ApiClientCategories
                 "The API did not return a subcategory ID.");
     }
 
+    /// <summary>Updates an existing subcategory.</summary>
     public async Task UpdateSubCategoryAsync(
         int id,
         UpdateSubCategoryDto dto,
@@ -164,6 +175,7 @@ public class ApiClientCategories
         response.EnsureSuccessStatusCode();
     }
 
+    /// <summary>Deletes a subcategory by identifier.</summary>
     public async Task DeleteSubCategoryAsync(
         int id,
         CancellationToken ct = default)

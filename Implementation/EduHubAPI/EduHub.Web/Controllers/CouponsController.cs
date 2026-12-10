@@ -4,9 +4,12 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EduHub.Web.Controllers;
 
+/// <summary>Handles administrator coupon management actions.</summary>
+/// <param name="api">The API client.</param>
 [Authorize(Roles = "Admin")]
 public class CouponsController(ApiClient api) : Controller
 {
+    /// <summary>Displays the paginated list of promotional coupons.</summary>
     [HttpGet]
     public async Task<IActionResult> Index(int page = 1)
     {
@@ -14,6 +17,7 @@ public class CouponsController(ApiClient api) : Controller
         return View(await api.CouponsAsync(Math.Max(1, page), 20));
     }
 
+    /// <summary>Creates a new promotional coupon.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(string code, int discountType, decimal value, DateTime? expiresAt, int? maxUses, int? courseId)
@@ -25,6 +29,7 @@ public class CouponsController(ApiClient api) : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>Toggles a coupon's active state.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ToggleActive(int id, int discountType, decimal value, DateTime? expiresAt, int? maxUses, bool isActive, int? courseId)
@@ -36,6 +41,7 @@ public class CouponsController(ApiClient api) : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>Deactivates a coupon.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)

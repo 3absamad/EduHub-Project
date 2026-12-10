@@ -5,8 +5,14 @@ using FluentAssertions;
 
 namespace EduHub.UnitTests.Services;
 
+/// <summary>
+/// Unit tests for <see cref="SettingsService"/> validation and persistence.
+/// </summary>
 public class SettingsServiceTests
 {
+    /// <summary>
+    /// Verifies that updating an unknown setting key returns not found.
+    /// </summary>
     [Fact]
     public async Task UpdateAsync_UnknownKey_ReturnsNotFound()
     {
@@ -22,6 +28,9 @@ public class SettingsServiceTests
         result.Type.Should().Be(ErrorType.NotFound);
     }
 
+    /// <summary>
+    /// Verifies that non-numeric or non-positive setting values fail validation.
+    /// </summary>
     [Fact]
     public async Task UpdateAsync_ValueNotPositiveNumber_ReturnsValidationError()
     {
@@ -37,6 +46,9 @@ public class SettingsServiceTests
         result.Type.Should().Be(ErrorType.Validation);
     }
 
+    /// <summary>
+    /// Verifies that updating a known setting with a valid value persists the change.
+    /// </summary>
     [Fact]
     public async Task UpdateAsync_ValidValue_CreatesOrUpdatesSetting()
     {

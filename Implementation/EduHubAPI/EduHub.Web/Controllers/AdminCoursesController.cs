@@ -4,9 +4,12 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EduHub.Web.Controllers;
 
+/// <summary>Handles administrator course approval and rejection actions.</summary>
+/// <param name="api">The API client.</param>
 [Authorize(Roles = "Admin")]
 public class AdminCoursesController(ApiClient api) : Controller
 {
+    /// <summary>Displays courses awaiting administrator approval.</summary>
     [HttpGet]
     public async Task<IActionResult> Pending(int page = 1)
     {
@@ -14,6 +17,7 @@ public class AdminCoursesController(ApiClient api) : Controller
         return View(await api.PendingCoursesAsync(Math.Max(1, page), 12));
     }
 
+    /// <summary>Approves and publishes a pending course.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Approve(int id)
@@ -25,6 +29,7 @@ public class AdminCoursesController(ApiClient api) : Controller
         return RedirectToAction(nameof(Pending));
     }
 
+    /// <summary>Rejects a pending course with feedback for the instructor.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Reject(int id, string reason)

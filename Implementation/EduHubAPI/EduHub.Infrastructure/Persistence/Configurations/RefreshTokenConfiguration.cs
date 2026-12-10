@@ -7,8 +7,10 @@ using System.Text;
 
 namespace EduHub.Infrastructure.Persistence.Configurations
 {
+    /// <summary>Configures the <see cref="RefreshToken"/> entity mapping.</summary>
     public class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<RefreshToken> b)
         {
             b.Property(t => t.TokenHash).HasMaxLength(64).IsRequired();

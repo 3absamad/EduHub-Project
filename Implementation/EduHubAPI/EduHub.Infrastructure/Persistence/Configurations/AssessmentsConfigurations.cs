@@ -4,8 +4,10 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace EduHub.Infrastructure.Persistence.Configurations
 {
+    /// <summary>Configures the <see cref="Quiz"/> entity mapping.</summary>
     public class QuizConfiguration : IEntityTypeConfiguration<Quiz>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<Quiz> builder)
         {
             builder.HasKey(q => q.Id);
@@ -18,8 +20,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="Question"/> entity mapping.</summary>
     public class QuestionConfiguration : IEntityTypeConfiguration<Question>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<Question> builder)
         {
             builder.HasKey(q => q.Id);
@@ -33,8 +37,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="QuestionOption"/> entity mapping.</summary>
     public class QuestionOptionConfiguration : IEntityTypeConfiguration<QuestionOption>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<QuestionOption> builder)
         {
             builder.HasKey(o => o.OptionId);
@@ -47,8 +53,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="QuizAttempt"/> entity mapping.</summary>
     public class QuizAttemptConfiguration : IEntityTypeConfiguration<QuizAttempt>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<QuizAttempt> builder)
         {
             builder.HasKey(a => a.Id);
@@ -65,8 +73,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="StudentAnswer"/> entity mapping.</summary>
     public class StudentAnswerConfiguration : IEntityTypeConfiguration<StudentAnswer>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<StudentAnswer> builder)
         {
             builder.HasKey(sa => sa.AnswerId);

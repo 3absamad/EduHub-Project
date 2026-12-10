@@ -8,11 +8,17 @@ using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace EduHub.UnitTests;
 
+/// <summary>
+/// Unit tests for JWT access token generation in <see cref="TokenService"/>.
+/// </summary>
 public class TokenServiceTests
 {
     private readonly TokenService _sut = new(Options.Create(new JwtOptions
     { Issuer = "EduHub", Audience = "Clients", Key = "unit-test-key-with-more-than-32-bytes!!", ExpiryMinutes = 30 }));
 
+    /// <summary>
+    /// Verifies that generated JWT tokens include the user identifier, email, and all assigned role claims.
+    /// </summary>
     [Fact]
     public void Token_contains_id_email_and_all_roles()
     {
@@ -25,6 +31,9 @@ public class TokenServiceTests
         jwt.Claims.Where(c => c.Type == ClaimTypes.Role).Select(c => c.Value).Should().BeEquivalentTo("Student", "Instructor");
     }
 
+    /// <summary>
+    /// Verifies that generated JWT tokens expire after the configured lifetime in minutes.
+    /// </summary>
     [Fact]
     public void Token_expires_after_configured_minutes()
     {

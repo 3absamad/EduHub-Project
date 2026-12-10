@@ -5,15 +5,32 @@ using Microsoft.Extensions.Options;
 
 namespace EduHubAPI.Common;
 
+/// <summary>
+/// Configuration options for API rate limiting policies.
+/// </summary>
 public sealed class RateLimitSettings
 {
+    /// <summary>
+    /// Gets or sets the maximum number of requests permitted per minute for authentication endpoints.
+    /// </summary>
     public int AuthPermitLimit { get; set; } = 10; 
 }
 
+/// <summary>
+/// Dependency injection extension methods for registering rate limiting policies.
+/// </summary>
 public static class RateLimitingExtensions
 {
+    /// <summary>
+    /// Policy name applied to authentication endpoints.
+    /// </summary>
     public const string AuthPolicy = "auth";
 
+    /// <summary>
+    /// Configures rate limiting options and policies on the specified service collection.
+    /// </summary>
+    /// <param name="services">The service collection to configure.</param>
+    /// <returns>The updated service collection.</returns>
     public static IServiceCollection AddRateLimiting(this IServiceCollection services)
     {
         services.AddOptions<RateLimitSettings>().BindConfiguration("RateLimiting");

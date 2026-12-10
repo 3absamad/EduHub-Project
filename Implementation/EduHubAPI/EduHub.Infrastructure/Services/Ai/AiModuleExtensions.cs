@@ -6,8 +6,10 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace EduHub.Infrastructure.Services;
 
+/// <summary>Dependency injection registrations for AI study assistant and support chatbot services.</summary>
 public static class AiModuleExtensions
 {
+    /// <summary>Registers the Gemini AI client, AI study service, and support document service.</summary>
     public static IServiceCollection AddAiModule(this IServiceCollection services)
     {
         services.AddHttpClient<IAiClient, GeminiClient>((sp, c) =>

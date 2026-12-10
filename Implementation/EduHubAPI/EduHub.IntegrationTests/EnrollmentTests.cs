@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace EduHub.IntegrationTests;
 
+/// <summary>Integration tests for student course enrollment and access rules.</summary>
 public sealed class EnrollmentTests(AppFactory factory) : IClassFixture<AppFactory>
 {
     private readonly HttpClient _client = factory.CreateClient();
@@ -56,6 +57,7 @@ public sealed class EnrollmentTests(AppFactory factory) : IClassFixture<AppFacto
         return (free.Id, paid.Id, draft.Id);
     }
 
+    /// <summary>Verifies free enrollment succeeds once and rejects duplicates, paid courses, and draft courses.</summary>
     [Fact]
     public async Task FreeEnrollment_SucceedsOnce_RejectsDuplicate_AndRejectsPaidOrDraft()
     {
@@ -82,6 +84,7 @@ public sealed class EnrollmentTests(AppFactory factory) : IClassFixture<AppFacto
         status.Status.Should().Be(EnrollmentStatuses.Active);
     }
 
+    /// <summary>Verifies that enrollments in PendingPayment status are denied access to course progress.</summary>
     [Fact]
     public async Task PendingPaymentEnrollment_IsDeniedAccessToCourseProgress()
     {

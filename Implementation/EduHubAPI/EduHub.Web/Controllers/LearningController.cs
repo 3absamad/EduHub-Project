@@ -6,9 +6,12 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EduHub.Web.Controllers;
 
+/// <summary>Handles the student course player, progress tracking, lesson notes, and bookmarks.</summary>
+/// <param name="api">The API client.</param>
 [Authorize(Roles = "Student")]
 public sealed class LearningController(ApiClient api) : Controller
 {
+    /// <summary>Displays the interactive course learning page for an enrolled student.</summary>
     [HttpGet]
     public async Task<IActionResult> Course(int courseId, int? lessonId = null)
     {
@@ -94,6 +97,7 @@ public sealed class LearningController(ApiClient api) : Controller
         });
     }
 
+    /// <summary>Marks a lesson as completed for the current student.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CompleteLesson(int courseId, int lessonId)
@@ -105,6 +109,7 @@ public sealed class LearningController(ApiClient api) : Controller
         return RedirectToAction(nameof(Course), new { courseId, lessonId });
     }
 
+    /// <summary>Adds a personal note to a lesson.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddNote(int courseId, int lessonId, string content)
@@ -116,6 +121,7 @@ public sealed class LearningController(ApiClient api) : Controller
         return RedirectToAction(nameof(Course), new { courseId, lessonId });
     }
 
+    /// <summary>Updates an existing personal note on a lesson.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateNote(int courseId, int lessonId, int noteId, string content)
@@ -127,6 +133,7 @@ public sealed class LearningController(ApiClient api) : Controller
         return RedirectToAction(nameof(Course), new { courseId, lessonId });
     }
 
+    /// <summary>Deletes a personal note from a lesson.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteNote(int courseId, int lessonId, int noteId)
@@ -138,6 +145,7 @@ public sealed class LearningController(ApiClient api) : Controller
         return RedirectToAction(nameof(Course), new { courseId, lessonId });
     }
 
+    /// <summary>Adds or removes a bookmark on a lesson.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ToggleBookmark(int courseId, int lessonId, int? bookmarkId)
@@ -160,6 +168,7 @@ public sealed class LearningController(ApiClient api) : Controller
         return RedirectToAction(nameof(Course), new { courseId, lessonId });
     }
 
+    /// <summary>Displays all lessons bookmarked by the current student.</summary>
     [HttpGet]
     public async Task<IActionResult> Bookmarks()
     {
@@ -202,6 +211,7 @@ public sealed class LearningController(ApiClient api) : Controller
         return View(new BookmarksViewModel { Items = items });
     }
 
+    /// <summary>Removes a bookmark from the bookmarks list.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteBookmark(int id)

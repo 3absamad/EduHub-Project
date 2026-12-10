@@ -7,8 +7,14 @@ using FluentAssertions;
 
 namespace EduHub.UnitTests.Services;
 
+/// <summary>
+/// Unit tests for <see cref="AnalyticsService"/> instructor and platform-wide analytics queries.
+/// </summary>
 public class AnalyticsServiceTests
 {
+    /// <summary>
+    /// Verifies that instructor analytics accurately aggregates courses, enrollments, completion rate, and revenue.
+    /// </summary>
     [Fact]
     public async Task GetInstructorAnalyticsAsync_KnownData_ReturnsCorrectNumbers()
     {
@@ -44,6 +50,9 @@ public class AnalyticsServiceTests
         result.Value.Courses[0].CompletionRate.Should().Be(50); // 1 of 2 completed = 50%.
     }
 
+    /// <summary>
+    /// Verifies that requesting analytics for an instructor with no courses returns not found.
+    /// </summary>
     [Fact]
     public async Task GetInstructorAnalyticsAsync_InstructorHasNoCourses_ReturnsNotFound()
     {
@@ -59,6 +68,9 @@ public class AnalyticsServiceTests
         result.Type.Should().Be(ErrorType.NotFound);
     }
 
+    /// <summary>
+    /// Verifies that platform analytics returns zeroed metrics when no data exists.
+    /// </summary>
     [Fact]
     public async Task GetAdminAnalyticsAsync_EmptyPlatform_ReturnsZeroedOutDto()
     {

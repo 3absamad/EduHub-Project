@@ -14,6 +14,7 @@ namespace EduHub.Infrastructure.Persistence;
 /// <summary>Dev only (Seed:AiDemo=true): support docs + one published course with an enrolled student, to try the AI features.</summary>
 public sealed class AiDevSeeder(IServiceScopeFactory scopes, IConfiguration config) : IHostedService
 {
+    /// <inheritdoc />
     public async Task StartAsync(CancellationToken ct)
     {
         if (!string.Equals(config["Seed:AiDemo"], "true", StringComparison.OrdinalIgnoreCase)) return;
@@ -69,7 +70,9 @@ public sealed class AiDevSeeder(IServiceScopeFactory scopes, IConfiguration conf
         await db.SaveChangesAsync(ct);
     }
 
+    /// <inheritdoc />
     public Task StopAsync(CancellationToken ct) => Task.CompletedTask;
+    /// <summary>Registers <see cref="AiDevSeeder"/> as a hosted service.</summary>
     public static IServiceCollection Register(IServiceCollection s) => s.AddHostedService<AiDevSeeder>();
 
     private static SupportDocument Doc(string title, string content) =>

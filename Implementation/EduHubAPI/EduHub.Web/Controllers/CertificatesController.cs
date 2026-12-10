@@ -5,8 +5,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EduHub.Web.Controllers;
 
+/// <summary>Handles student certificate listing, issuance evaluation, PDF download, and public verification.</summary>
+/// <param name="api">The API client.</param>
 public sealed class CertificatesController(ApiClient api) : Controller
 {
+    /// <summary>Displays all certificates earned by the current student.</summary>
     [Authorize(Roles = "Student")]
     [HttpGet]
     public async Task<IActionResult> Index() =>
@@ -15,6 +18,7 @@ public sealed class CertificatesController(ApiClient api) : Controller
             Certificates = await api.MyCertificatesAsync()
         });
 
+    /// <summary>Evaluates course completion and issues a certificate if all requirements are met.</summary>
     [Authorize(Roles = "Student")]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -31,6 +35,7 @@ public sealed class CertificatesController(ApiClient api) : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>Downloads a certificate PDF file for the current student.</summary>
     [Authorize(Roles = "Student")]
     [HttpGet]
     public async Task<IActionResult> Download(int id)
@@ -45,6 +50,7 @@ public sealed class CertificatesController(ApiClient api) : Controller
         return File(res.Bytes, "application/pdf", res.FileName);
     }
 
+    /// <summary>Displays the public certificate verification page and checks a verification code if provided.</summary>
     [AllowAnonymous]
     [HttpGet]
     public async Task<IActionResult> Verify(string? code = null)

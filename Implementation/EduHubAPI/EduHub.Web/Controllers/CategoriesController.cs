@@ -6,16 +6,20 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EduHub.Web.Controllers;
 
+/// <summary>Handles administrator category and subcategory management pages.</summary>
 [Authorize(Roles = "Admin")]
 public class CategoriesController : Controller
 {
     private readonly ApiClientCategories _categoriesApi;
 
+    /// <summary>Initializes a new instance of <see cref="CategoriesController"/>.</summary>
+    /// <param name="categoriesApi">The categories API client.</param>
     public CategoriesController(ApiClientCategories categoriesApi)
     {
         _categoriesApi = categoriesApi;
     }
 
+    /// <summary>Displays the categories and subcategories management page.</summary>
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
@@ -32,6 +36,7 @@ public class CategoriesController : Controller
         }
     }
 
+    /// <summary>Creates a new category.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
@@ -57,6 +62,7 @@ public class CategoriesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>Updates an existing category.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(
@@ -83,6 +89,7 @@ public class CategoriesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>Deletes a category.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(
@@ -102,6 +109,7 @@ public class CategoriesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>Creates a subcategory under an existing category.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateSubCategory(
@@ -128,6 +136,7 @@ public class CategoriesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>Updates an existing subcategory.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EditSubCategory(
@@ -154,6 +163,7 @@ public class CategoriesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>Deletes a subcategory.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteSubCategory(

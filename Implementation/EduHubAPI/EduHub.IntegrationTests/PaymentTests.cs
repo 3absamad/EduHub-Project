@@ -19,13 +19,18 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace EduHub.IntegrationTests;
 
+/// <summary>Deterministic fake Stripe gateway for payment integration tests.</summary>
 public sealed class FakeStripeGateway : IStripeGateway
 {
+    /// <summary>Test signature accepted by <see cref="ParseWebhookEvent"/>.</summary>
     public const string ValidSig = "valid-test-sig";
 
+    /// <summary>Gets the most recent checkout session creation request received.</summary>
     public StripeCheckoutSessionRequest? LastRequest { get; private set; }
+    /// <summary>Gets the simulated Stripe session status dictionary keyed by session ID.</summary>
     public Dictionary<string, StripeCheckoutSessionStatus> SessionStatuses { get; } = new();
 
+    /// <inheritdoc />
     public Task<StripeCheckoutSessionResult> CreateCheckoutSessionAsync(StripeCheckoutSessionRequest request, CancellationToken ct = default)
     {
         LastRequest = request;
@@ -34,9 +39,11 @@ public sealed class FakeStripeGateway : IStripeGateway
         return Task.FromResult(new StripeCheckoutSessionResult(sessionId, $"https://checkout.stripe.test/pay/{request.PaymentId}"));
     }
 
+    /// <inheritdoc />
     public Task<StripeCheckoutSessionStatus?> GetCheckoutSessionAsync(string sessionId, CancellationToken ct = default) =>
         Task.FromResult(SessionStatuses.TryGetValue(sessionId, out var status) ? status : null);
 
+    /// <inheritdoc />
     public StripeWebhookEvent? ParseWebhookEvent(string rawBody, string signatureHeader)
     {
         if (signatureHeader != ValidSig)
@@ -48,10 +55,13 @@ public sealed class FakeStripeGateway : IStripeGateway
     }
 }
 
+/// <summary>Test host factory substituting <see cref="FakeStripeGateway"/> for real Stripe calls.</summary>
 public sealed class PaymentAppFactory : AppFactory
 {
+    /// <summary>Gets the singleton fake Stripe gateway instance used in tests.</summary>
     public FakeStripeGateway Gateway { get; } = new();
 
+    /// <inheritdoc />
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
@@ -63,6 +73,7 @@ public sealed class PaymentAppFactory : AppFactory
     }
 }
 
+/// <summary>Integration tests covering Stripe checkout, webhooks, and session confirmation.</summary>
 public sealed class PaymentTests(PaymentAppFactory factory) : IClassFixture<PaymentAppFactory>
 {
     private readonly HttpClient _client = factory.CreateClient();
@@ -108,6 +119,7 @@ public sealed class PaymentTests(PaymentAppFactory factory) : IClassFixture<Paym
         return (course.Id, code);
     }
 
+    /// <summary>Verifies checkout creation and idempotent webhook processing activate enrollment once.</summary>
     [Fact]
     public async Task Checkout_And_IdempotentWebhook_ActivatesEnrollmentOnce()
     {
@@ -154,6 +166,7 @@ public sealed class PaymentTests(PaymentAppFactory factory) : IClassFixture<Paym
         coupon.UsedCount.Should().Be(1);
     }
 
+    /// <summary>Verifies failed payment webhooks leave enrollment in PendingPayment status.</summary>
     [Fact]
     public async Task FailedPaymentWebhook_KeepsEnrollmentPendingPayment()
     {
@@ -178,6 +191,7 @@ public sealed class PaymentTests(PaymentAppFactory factory) : IClassFixture<Paym
         (await _client.SendAsync(progressReq)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
+    /// <summary>Verifies checkout confirmation activates paid enrollments and remains idempotent with subsequent webhooks.</summary>
     [Fact]
     public async Task ConfirmCheckout_WhenStripeSessionPaid_ActivatesEnrollment_AndWebhookRemainsIdempotent()
     {
@@ -227,6 +241,7 @@ public sealed class PaymentTests(PaymentAppFactory factory) : IClassFixture<Paym
         coupon.UsedCount.Should().Be(1);
     }
 
+    /// <summary>Verifies cross-student session confirmation returns 404 and untrusted return URLs fall back to configured defaults.</summary>
     [Fact]
     public async Task ConfirmCheckout_ForAnotherStudent_ReturnsNotFound_AndUntrustedReturnUrlFallsBack()
     {
@@ -253,10 +268,12 @@ public sealed class PaymentTests(PaymentAppFactory factory) : IClassFixture<Paym
     }
 }
 
+/// <summary>Integration tests verifying behavior when Stripe credentials are not configured.</summary>
 public sealed class UnconfiguredStripeTests(AppFactory factory) : IClassFixture<AppFactory>
 {
     private readonly HttpClient _client = factory.CreateClient();
 
+    /// <summary>Verifies checkout returns 422 Unprocessable Entity with a clear message when Stripe:SecretKey is missing.</summary>
     [Fact]
     public async Task Checkout_WhenStripeSecretKeyMissing_ReturnsUnprocessableWithClearMessage()
     {

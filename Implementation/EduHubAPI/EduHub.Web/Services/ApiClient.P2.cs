@@ -13,6 +13,7 @@ public sealed partial class ApiClient
     // Analytics
     // =========================
 
+    /// <summary>Gets instructor analytics metrics, optionally filtered to a single course.</summary>
     public Task<ApiResult<InstructorAnalyticsResponse>> GetInstructorAnalyticsAsync(
         int? courseId = null)
     {
@@ -25,6 +26,7 @@ public sealed partial class ApiClient
             HttpMethod.Get, url, withToken: true);
     }
 
+    /// <summary>Gets platform-wide analytics metrics for administrators.</summary>
     public Task<ApiResult<AdminAnalyticsResponse>> GetAdminAnalyticsAsync()
     {
         return Send<AdminAnalyticsResponse>(
@@ -35,6 +37,7 @@ public sealed partial class ApiClient
     // Reviews
     // =========================
 
+    /// <summary>Gets paged reviews and rating summary for a course.</summary>
     public Task<ApiResult<ReviewSummaryResponse>> GetReviewsAsync(
         int courseId,
         int page = 1)
@@ -44,6 +47,7 @@ public sealed partial class ApiClient
             $"api/courses/{courseId}/reviews?page={page}&pageSize=10");
     }
 
+    /// <summary>Creates a review for a course.</summary>
     public Task<ApiResult<ReviewResponse>> CreateReviewAsync(
         int courseId,
         int ratingValue,
@@ -58,6 +62,7 @@ public sealed partial class ApiClient
             withToken: true);
     }
 
+    /// <summary>Updates an existing review.</summary>
     public Task<ApiResult<ReviewResponse>> UpdateReviewAsync(
         int id,
         int ratingValue,
@@ -72,6 +77,7 @@ public sealed partial class ApiClient
             withToken: true);
     }
 
+    /// <summary>Deletes a review.</summary>
     public Task<ApiResult<object>> DeleteReviewAsync(int id)
     {
         return Send<object>(
@@ -80,6 +86,7 @@ public sealed partial class ApiClient
             withToken: true);
     }
 
+    /// <summary>Gets the current student's review for a course.</summary>
     public Task<ApiResult<ReviewSummaryResponse>> GetMyReviewAsync(
         int courseId)
     {
@@ -93,6 +100,7 @@ public sealed partial class ApiClient
     // Announcements
     // =========================
 
+    /// <summary>Gets all announcements for a course.</summary>
     public Task<ApiResult<List<AnnouncementResponse>>> GetAnnouncementsAsync(
         int courseId)
     {
@@ -102,6 +110,7 @@ public sealed partial class ApiClient
             withToken: true);
     }
 
+    /// <summary>Publishes a new announcement for a course.</summary>
     public Task<ApiResult<AnnouncementResponse>> CreateAnnouncementAsync(
         int courseId,
         string title,
@@ -120,12 +129,14 @@ public sealed partial class ApiClient
     // Profile
     // =========================
 
+    /// <summary>Gets the current user's profile.</summary>
     public Task<ApiResult<ProfileResponse>> GetProfileAsync()
     {
         return Send<ProfileResponse>(
             HttpMethod.Get, "api/profile", withToken: true);
     }
 
+    /// <summary>Updates the current user's profile.</summary>
     public Task<ApiResult<ProfileResponse>> UpdateProfileAsync(
         object request)
     {
@@ -136,6 +147,7 @@ public sealed partial class ApiClient
             withToken: true);
     }
 
+    /// <summary>Changes the current user's password.</summary>
     public Task<ApiResult<object>> ChangePasswordAsync(
         string currentPassword,
         string newPassword)
@@ -155,6 +167,7 @@ public sealed partial class ApiClient
     // Videos
     // =========================
 
+    /// <summary>Uploads a video file for a lesson.</summary>
     public async Task<ApiResult<VideoResponse>> UploadLessonVideoAsync(
         int lessonId,
         IFormFile file)
@@ -205,6 +218,7 @@ public sealed partial class ApiClient
             null);
     }
 
+    /// <summary>Deletes the video attached to a lesson.</summary>
     public Task<ApiResult<object>> DeleteLessonVideoAsync(int lessonId)
     {
         return Send<object>(
@@ -213,6 +227,7 @@ public sealed partial class ApiClient
             withToken: true);
     }
 
+    /// <summary>Gets a temporary playback stream URL for a lesson video.</summary>
     public Task<ApiResult<VideoStreamResponse>> GetLessonVideoStreamAsync(
         int lessonId)
     {

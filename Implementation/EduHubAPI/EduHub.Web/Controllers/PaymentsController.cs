@@ -5,9 +5,12 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EduHub.Web.Controllers;
 
+/// <summary>Handles Stripe checkout initiation, coupon validation, and return callbacks.</summary>
+/// <param name="api">The API client.</param>
 [Authorize(Roles = "Student")]
 public class PaymentsController(ApiClient api) : Controller
 {
+    /// <summary>Initiates checkout for a paid course and redirects to Stripe or direct enrollment confirmation.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Checkout(int courseId, string? couponCode)
@@ -35,6 +38,7 @@ public class PaymentsController(ApiClient api) : Controller
         return RedirectToAction(nameof(Cancel), new { courseId });
     }
 
+    /// <summary>Validates a coupon code for a course and returns the price breakdown as JSON.</summary>
     [HttpPost]
     public async Task<IActionResult> ValidateCoupon(string code, int courseId)
     {
@@ -48,6 +52,7 @@ public class PaymentsController(ApiClient api) : Controller
         return Json(res.Data);
     }
 
+    /// <summary>Confirms a Stripe Checkout Session upon return and displays enrollment status.</summary>
     [AllowAnonymous]
     [HttpGet]
     public async Task<IActionResult> Success(string? session_id = null, int? courseId = null, bool direct = false)
@@ -70,6 +75,7 @@ public class PaymentsController(ApiClient api) : Controller
         });
     }
 
+    /// <summary>Displays the checkout cancellation page.</summary>
     [AllowAnonymous]
     [HttpGet]
     public IActionResult Cancel(int? courseId = null)

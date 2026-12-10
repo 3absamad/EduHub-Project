@@ -5,8 +5,11 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace EduHub.Web;
 
+/// <summary>Entry point and host configuration for the EduHub MVC web application.</summary>
 public class Program
 {
+    /// <summary>Configures services, middleware, and runs the web application.</summary>
+    /// <param name="args">Command-line arguments.</param>
     public static void Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);

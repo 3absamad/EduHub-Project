@@ -19,14 +19,17 @@ namespace EduHub.IntegrationTests;
 /// <summary>Deterministic stand-in for Gemini.</summary>
 public sealed class FakeAiClient : IAiClient
 {
+    /// <inheritdoc />
     public Task<string?> GenerateAsync(string system, string prompt, CancellationToken ct) =>
         Task.FromResult<string?>(system.Contains("summarize", StringComparison.OrdinalIgnoreCase)
             ? "Fake summary.\n\n- first point\n- second point"
             : "Fake answer from the lesson.");
 }
 
+/// <summary>Test host factory replacing the live AI client with <see cref="FakeAiClient"/>.</summary>
 public sealed class AiAppFactory : AppFactory
 {
+    /// <inheritdoc />
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
@@ -38,6 +41,7 @@ public sealed class AiAppFactory : AppFactory
     }
 }
 
+/// <summary>Integration tests for AI lesson summary, course Q&amp;A, usage tracking, and support documents.</summary>
 public sealed class AiTests(AiAppFactory factory) : IClassFixture<AiAppFactory>
 {
     private const string Transcript =
@@ -100,10 +104,12 @@ public sealed class AiTests(AiAppFactory factory) : IClassFixture<AiAppFactory>
     }
 
     // ---------- summary ----------
+    /// <summary>Verifies unauthenticated summary generation requests return 401.</summary>
     [Fact]
     public async Task Summary_without_login_is_401() =>
         (await Send(HttpMethod.Post, "/api/ai/lessons/1/summary")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
+    /// <summary>Verifies non-enrolled students receive 403 when requesting a lesson summary.</summary>
     [Fact]
     public async Task Summary_for_a_student_who_is_not_enrolled_is_403()
     {
@@ -115,6 +121,7 @@ public sealed class AiTests(AiAppFactory factory) : IClassFixture<AiAppFactory>
             .Should().Be(HttpStatusCode.Forbidden);
     }
 
+    /// <summary>Verifies an enrolled student can generate and later retrieve a lesson summary.</summary>
     [Fact]
     public async Task Enrolled_student_gets_a_summary_and_can_read_it_again()
     {
@@ -134,6 +141,7 @@ public sealed class AiTests(AiAppFactory factory) : IClassFixture<AiAppFactory>
             .Should().Be(HttpStatusCode.OK);
     }
 
+    /// <summary>Verifies the course owner can generate a lesson summary without enrolling.</summary>
     [Fact]
     public async Task The_course_owner_can_summarize_without_enrolling()
     {
@@ -145,6 +153,7 @@ public sealed class AiTests(AiAppFactory factory) : IClassFixture<AiAppFactory>
     }
 
     // ---------- ask ----------
+    /// <summary>Verifies course Q&amp;A returns a grounded answer with lesson sources.</summary>
     [Fact]
     public async Task Ask_returns_a_grounded_answer_with_sources()
     {
@@ -162,6 +171,7 @@ public sealed class AiTests(AiAppFactory factory) : IClassFixture<AiAppFactory>
         body.Sources.Should().NotBeEmpty();
     }
 
+    /// <summary>Verifies questions unrelated to the course return Grounded = false.</summary>
     [Fact]
     public async Task Ask_about_something_outside_the_course_is_not_grounded()
     {
@@ -175,6 +185,7 @@ public sealed class AiTests(AiAppFactory factory) : IClassFixture<AiAppFactory>
         (await res.Content.ReadFromJsonAsync<AskResponse>())!.Grounded.Should().BeFalse();
     }
 
+    /// <summary>Verifies empty Q&amp;A questions return 400 Bad Request.</summary>
     [Fact]
     public async Task Ask_with_an_empty_question_is_400()
     {
@@ -186,6 +197,7 @@ public sealed class AiTests(AiAppFactory factory) : IClassFixture<AiAppFactory>
             .Should().Be(HttpStatusCode.BadRequest);
     }
 
+    /// <summary>Verifies AI usage endpoint accurately reflects today's request count.</summary>
     [Fact]
     public async Task Usage_counts_the_requests_of_today()
     {
@@ -202,6 +214,7 @@ public sealed class AiTests(AiAppFactory factory) : IClassFixture<AiAppFactory>
     }
 
     // ---------- support ----------
+    /// <summary>Verifies public support chat searches only approved support documents.</summary>
     [Fact]
     public async Task Support_chat_is_public_and_uses_only_approved_documents()
     {
@@ -222,6 +235,7 @@ public sealed class AiTests(AiAppFactory factory) : IClassFixture<AiAppFactory>
         (await hidden.Content.ReadFromJsonAsync<AskResponse>())!.Grounded.Should().BeFalse();
     }
 
+    /// <summary>Verifies support document management endpoints are restricted to administrators.</summary>
     [Fact]
     public async Task Support_documents_are_admin_only()
     {
@@ -231,6 +245,7 @@ public sealed class AiTests(AiAppFactory factory) : IClassFixture<AiAppFactory>
         (await Send(HttpMethod.Get, "/api/admin/support-documents")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    /// <summary>Verifies an administrator can create, update, and delete support documents.</summary>
     [Fact]
     public async Task Admin_can_create_update_and_delete_a_support_document()
     {

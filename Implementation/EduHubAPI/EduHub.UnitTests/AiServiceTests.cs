@@ -18,6 +18,9 @@ using UnitOfWork = EduHub.Infrastructure.Persistence.Repositories.UnitOfWork;
 
 namespace EduHub.UnitTests;
 
+/// <summary>
+/// Unit tests for <see cref="AiService"/> covering lesson summaries, course Q&amp;A, rate limits, and support queries.
+/// </summary>
 public sealed class AiServiceTests : IDisposable
 {
     private const string Transcript =
@@ -31,6 +34,9 @@ public sealed class AiServiceTests : IDisposable
     private readonly AiService _sut;
     private int? _currentUser;
 
+    /// <summary>
+    /// Initializes an in-memory SQLite database and fake model client for AI service tests.
+    /// </summary>
     public AiServiceTests()
     {
         _conn.Open();
@@ -44,6 +50,9 @@ public sealed class AiServiceTests : IDisposable
         _sut = new AiService(new UnitOfWork(_db), _user.Object, _ai.Object);
     }
 
+    /// <summary>
+    /// Disposes the test database context and SQLite connection.
+    /// </summary>
     public void Dispose() { _db.Dispose(); _conn.Dispose(); }
 
     private void SetupLlm(string? reply) =>
@@ -91,6 +100,9 @@ public sealed class AiServiceTests : IDisposable
     }
 
     // ---------- summary ----------
+    /// <summary>
+    /// Verifies that requesting a lesson summary without enrollment returns a forbidden result.
+    /// </summary>
     [Fact]
     public async Task Summary_is_forbidden_when_not_enrolled()
     {
@@ -102,6 +114,9 @@ public sealed class AiServiceTests : IDisposable
         result.Type.Should().Be(ErrorType.Forbidden);
     }
 
+    /// <summary>
+    /// Verifies that requesting a summary for a non-existent lesson returns not found.
+    /// </summary>
     [Fact]
     public async Task Summary_for_a_missing_lesson_is_not_found()
     {
@@ -109,6 +124,9 @@ public sealed class AiServiceTests : IDisposable
         (await _sut.SummarizeLessonAsync(9999)).Type.Should().Be(ErrorType.NotFound);
     }
 
+    /// <summary>
+    /// Verifies that lessons without extractable text content cannot be summarized.
+    /// </summary>
     [Fact]
     public async Task Lesson_without_text_cannot_be_summarized()
     {
@@ -116,6 +134,9 @@ public sealed class AiServiceTests : IDisposable
         (await _sut.SummarizeLessonAsync(lessonId)).Type.Should().Be(ErrorType.Unprocessable);
     }
 
+    /// <summary>
+    /// Verifies that lesson summarization uses the configured language model reply when available.
+    /// </summary>
     [Fact]
     public async Task Summary_uses_the_model_reply()
     {
@@ -130,6 +151,9 @@ public sealed class AiServiceTests : IDisposable
         result.Value.IsAiGenerated.Should().BeTrue();
     }
 
+    /// <summary>
+    /// Verifies that lesson summarization falls back to built-in summarization when the model is disabled.
+    /// </summary>
     [Fact]
     public async Task Summary_falls_back_to_the_built_in_one_when_the_model_is_off()
     {
@@ -142,6 +166,9 @@ public sealed class AiServiceTests : IDisposable
         result.Value.KeyPoints.Should().NotBeEmpty();
     }
 
+    /// <summary>
+    /// Verifies that repeated summary requests reuse the cached summary and only count usage once.
+    /// </summary>
     [Fact]
     public async Task Summary_is_saved_once_and_counted_once()
     {
@@ -156,6 +183,9 @@ public sealed class AiServiceTests : IDisposable
     }
 
     // ---------- ask ----------
+    /// <summary>
+    /// Verifies that course Q&amp;A answers from course materials and returns source citations.
+    /// </summary>
     [Fact]
     public async Task Ask_answers_from_the_course_with_sources()
     {
@@ -169,6 +199,9 @@ public sealed class AiServiceTests : IDisposable
         result.Value.Sources.Should().ContainSingle().Which.Title.Should().Be("EF lesson");
     }
 
+    /// <summary>
+    /// Verifies that off-topic questions do not invoke the external language model.
+    /// </summary>
     [Fact]
     public async Task Ask_about_something_else_does_not_call_the_model()
     {
@@ -180,6 +213,9 @@ public sealed class AiServiceTests : IDisposable
         _ai.Verify(a => a.GenerateAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    /// <summary>
+    /// Verifies that course Q&amp;A marks the response as ungrounded when the model replies <c>NOT_FOUND</c>.
+    /// </summary>
     [Fact]
     public async Task Ask_is_not_grounded_when_the_model_says_NOT_FOUND()
     {
@@ -192,6 +228,9 @@ public sealed class AiServiceTests : IDisposable
         result.Value.Sources.Should().BeEmpty();
     }
 
+    /// <summary>
+    /// Verifies that course Q&amp;A falls back to local course text search when the model is disabled.
+    /// </summary>
     [Fact]
     public async Task Ask_falls_back_to_the_course_text_when_the_model_is_off()
     {
@@ -203,6 +242,9 @@ public sealed class AiServiceTests : IDisposable
         result.Value.Answer.Should().Contain("EF Core maps");
     }
 
+    /// <summary>
+    /// Verifies that course Q&amp;A returns forbidden when the user is not enrolled in the course.
+    /// </summary>
     [Fact]
     public async Task Ask_is_forbidden_when_not_enrolled()
     {
@@ -210,6 +252,9 @@ public sealed class AiServiceTests : IDisposable
         (await _sut.AskCourseAsync(courseId, new AskRequest("EF Core?"))).Type.Should().Be(ErrorType.Forbidden);
     }
 
+    /// <summary>
+    /// Verifies that course Q&amp;A enforces the configured daily request limit per user.
+    /// </summary>
     [Fact]
     public async Task Ask_stops_at_the_daily_limit()
     {
@@ -228,6 +273,9 @@ public sealed class AiServiceTests : IDisposable
     }
 
     // ---------- support ----------
+    /// <summary>
+    /// Verifies that support Q&amp;A uses only approved documents and supports anonymous callers.
+    /// </summary>
     [Fact]
     public async Task Support_uses_only_approved_documents_and_works_anonymously()
     {

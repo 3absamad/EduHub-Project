@@ -7,6 +7,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EduHub.UnitTests
 {
+    /// <summary>
+    /// Unit tests for category and subcategory CRUD operations in <see cref="CategoryService"/>.
+    /// </summary>
     public class CategoryTests
     {
         private static AppDbContext CreateDbContext()
@@ -18,7 +21,9 @@ namespace EduHub.UnitTests
             return new AppDbContext(options);
         }
 
-        // Test 1: Create category successfully
+        /// <summary>
+        /// Verifies that creating a category persists it and returns its details.
+        /// </summary>
         [Fact]
         public async Task CreateCategory_ShouldAddCategory()
         {
@@ -40,7 +45,9 @@ namespace EduHub.UnitTests
             Assert.Equal("Programming Courses", category.Description);
         }
 
-        // Test 2: Prevent duplicate category names
+        /// <summary>
+        /// Verifies that creating a category with a duplicate name is rejected.
+        /// </summary>
         [Fact]
         public async Task CreateCategory_ShouldRejectDuplicateName()
         {
@@ -61,7 +68,9 @@ namespace EduHub.UnitTests
                 () => service.CreateCategoryAsync(dto));
         }
 
-        // Test 3: Get all categories
+        /// <summary>
+        /// Verifies that retrieving all categories returns every seeded or created category.
+        /// </summary>
         [Fact]
         public async Task GetAllCategories_ShouldReturnCategories()
         {
@@ -79,7 +88,9 @@ namespace EduHub.UnitTests
             Assert.Equal("Programming", result[0].Name);
         }
 
-        // Test 4: Update category
+        /// <summary>
+        /// Verifies that updating a category changes its persisted properties.
+        /// </summary>
         [Fact]
         public async Task UpdateCategory_ShouldChangeCategoryData()
         {
@@ -107,7 +118,9 @@ namespace EduHub.UnitTests
             Assert.Equal("Updated description", category.Description);
         }
 
-        // Test 5: Delete category
+        /// <summary>
+        /// Verifies that deleting a category removes it from persistence.
+        /// </summary>
         [Fact]
         public async Task DeleteCategory_ShouldRemoveCategory()
         {
@@ -127,7 +140,9 @@ namespace EduHub.UnitTests
             Assert.Null(category);
         }
 
-        // Test 6: Create subcategory
+        /// <summary>
+        /// Verifies that creating a subcategory under an existing category persists it.
+        /// </summary>
         [Fact]
         public async Task CreateSubCategory_ShouldAddSubCategory()
         {
@@ -155,7 +170,9 @@ namespace EduHub.UnitTests
             Assert.Equal(categoryId, subCategory.CategoryId);
         }
 
-        // Test 7: Prevent duplicate subcategory names
+        /// <summary>
+        /// Verifies that creating a subcategory with a duplicate name within a category is rejected.
+        /// </summary>
         [Fact]
         public async Task CreateSubCategory_ShouldRejectDuplicateName()
         {
@@ -184,7 +201,9 @@ namespace EduHub.UnitTests
                     }));
         }
 
-        // Test 8: Update subcategory
+        /// <summary>
+        /// Verifies that updating a subcategory modifies its persisted name.
+        /// </summary>
         [Fact]
         public async Task UpdateSubCategory_ShouldChangeName()
         {
@@ -218,7 +237,9 @@ namespace EduHub.UnitTests
             Assert.Equal("Java", subCategory.Name);
         }
 
-        // Test 9: Delete subcategory
+        /// <summary>
+        /// Verifies that deleting a subcategory removes it from persistence.
+        /// </summary>
         [Fact]
         public async Task DeleteSubCategory_ShouldRemoveSubCategory()
         {

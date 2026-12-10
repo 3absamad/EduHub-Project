@@ -5,9 +5,12 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EduHub.Web.Controllers;
 
+/// <summary>Handles student enrollment listing and free course enrollment.</summary>
+/// <param name="api">The API client.</param>
 [Authorize(Roles = "Student")]
 public class EnrollmentsController(ApiClient api) : Controller
 {
+    /// <summary>Displays the current student's enrollments and payment history.</summary>
     [HttpGet]
     public async Task<IActionResult> Mine()
     {
@@ -22,6 +25,7 @@ public class EnrollmentsController(ApiClient api) : Controller
         });
     }
 
+    /// <summary>Enrolls the current student in a free published course.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EnrollFree(int courseId)

@@ -6,9 +6,12 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EduHub.Web.Controllers;
 
+/// <summary>Handles student quiz attempts and instructor quiz management.</summary>
+/// <param name="api">The API client.</param>
 [Authorize]
 public sealed class QuizzesController(ApiClient api) : Controller
 {
+    /// <summary>Displays a quiz for an enrolled student to take.</summary>
     [Authorize(Roles = "Student")]
     [HttpGet]
     public async Task<IActionResult> Take(int id, int? courseId = null)
@@ -22,6 +25,7 @@ public sealed class QuizzesController(ApiClient api) : Controller
         });
     }
 
+    /// <summary>Submits a student's answers for a quiz and displays the graded result.</summary>
     [Authorize(Roles = "Student")]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -51,6 +55,7 @@ public sealed class QuizzesController(ApiClient api) : Controller
         });
     }
 
+    /// <summary>Displays the instructor quiz builder for a lesson.</summary>
     [Authorize(Roles = "Instructor,Admin")]
     [HttpGet]
     public async Task<IActionResult> Manage(int lessonId, int courseId)
@@ -101,6 +106,7 @@ public sealed class QuizzesController(ApiClient api) : Controller
         });
     }
 
+    /// <summary>Creates or updates a lesson quiz.</summary>
     [Authorize(Roles = "Instructor,Admin")]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -155,6 +161,7 @@ public sealed class QuizzesController(ApiClient api) : Controller
         return RedirectToAction(nameof(Manage), new { lessonId = vm.LessonId, courseId = vm.CourseId });
     }
 
+    /// <summary>Deletes a lesson quiz.</summary>
     [Authorize(Roles = "Instructor,Admin")]
     [HttpPost]
     [ValidateAntiForgeryToken]

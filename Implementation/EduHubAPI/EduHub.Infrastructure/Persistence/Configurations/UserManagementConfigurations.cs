@@ -4,8 +4,10 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace EduHub.Infrastructure.Persistence.Configurations
 {
+    /// <summary>Configures the <see cref="User"/> entity mapping.</summary>
     public class UserConfiguration : IEntityTypeConfiguration<User>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<User> builder)
         {
             builder.Ignore(u => u.UserId);
@@ -18,8 +20,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="UserRole"/> entity mapping.</summary>
     public class UserRoleConfiguration : IEntityTypeConfiguration<UserRole>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<UserRole> builder)
         {
             builder.HasOne(ur => ur.User)
@@ -34,8 +38,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="Instructor"/> entity mapping.</summary>
     public class InstructorConfiguration : IEntityTypeConfiguration<Instructor>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<Instructor> builder)
         {
             builder.HasKey(i => i.InstructorId);
@@ -50,8 +56,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="Student"/> entity mapping.</summary>
     public class StudentConfiguration : IEntityTypeConfiguration<Student>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<Student> builder)
         {
             builder.HasKey(s => s.StudentId);
@@ -65,8 +73,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="Notification"/> entity mapping.</summary>
     public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<Notification> builder)
         {
             builder.HasKey(n => n.Id);
@@ -84,8 +94,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="PlatformSetting"/> entity mapping.</summary>
     public class PlatformSettingConfiguration : IEntityTypeConfiguration<PlatformSetting>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<PlatformSetting> builder)
         {
             builder.HasKey(p => p.Key);
@@ -95,8 +107,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="SupportDocument"/> entity mapping.</summary>
     public class SupportDocumentConfiguration : IEntityTypeConfiguration<SupportDocument>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<SupportDocument> builder)
         {
             builder.HasKey(d => d.Id);
@@ -104,8 +118,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="AiUsageLog"/> entity mapping.</summary>
     public class AiUsageLogConfiguration : IEntityTypeConfiguration<AiUsageLog>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<AiUsageLog> builder)
         {
             builder.HasKey(a => a.Id);

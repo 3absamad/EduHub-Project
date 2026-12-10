@@ -9,6 +9,10 @@ namespace EduHub.UnitTests.TestHelpers;
 /// </summary>
 public static class TestDbContextFactory
 {
+    /// <summary>
+    /// Creates a new <see cref="AppDbContext"/> backed by a uniquely named in-memory database.
+    /// </summary>
+    /// <returns>An isolated <see cref="AppDbContext"/> instance.</returns>
     public static AppDbContext Create()
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()

@@ -5,8 +5,14 @@ using FluentAssertions;
 
 namespace EduHub.UnitTests.Services;
 
+/// <summary>
+/// Unit tests for <see cref="NotificationQueryService"/> filtering, pagination, and read-state updates.
+/// </summary>
 public class NotificationQueryServiceTests
 {
+    /// <summary>
+    /// Verifies that querying notifications returns only records belonging to the specified user.
+    /// </summary>
     [Fact]
     public async Task GetForUserAsync_ReturnsOnlyThatUsersNotifications()
     {
@@ -28,6 +34,9 @@ public class NotificationQueryServiceTests
         result.TotalCount.Should().Be(1);
     }
 
+    /// <summary>
+    /// Verifies that setting <c>unreadOnly</c> excludes notifications already marked as read.
+    /// </summary>
     [Fact]
     public async Task GetForUserAsync_UnreadOnly_ExcludesReadNotifications()
     {
@@ -48,6 +57,9 @@ public class NotificationQueryServiceTests
         result.Items[0].Title.Should().Be("Unread");
     }
 
+    /// <summary>
+    /// Verifies that notification pagination returns the requested slice and total record count.
+    /// </summary>
     [Fact]
     public async Task GetForUserAsync_Pagination_ReturnsCorrectPage()
     {
@@ -78,6 +90,9 @@ public class NotificationQueryServiceTests
         result.Page.Should().Be(2);
     }
 
+    /// <summary>
+    /// Verifies that unread count reflects only unread notifications for the target user.
+    /// </summary>
     [Fact]
     public async Task GetUnreadCountAsync_ReturnsOnlyUnreadCountForThatUser()
     {
@@ -98,6 +113,9 @@ public class NotificationQueryServiceTests
         count.Should().Be(1);
     }
 
+    /// <summary>
+    /// Verifies that marking a single notification as read leaves other notifications unread.
+    /// </summary>
     [Fact]
     public async Task MarkAsReadAsync_MarksOnlyTheSpecifiedNotificationAsRead()
     {
@@ -118,6 +136,9 @@ public class NotificationQueryServiceTests
         (await db.Notifications.FindAsync(other.Id))!.IsRead.Should().BeFalse();
     }
 
+    /// <summary>
+    /// Verifies that marking all notifications as read affects only the specified user's notifications.
+    /// </summary>
     [Fact]
     public async Task MarkAllAsReadAsync_MarksAllOfThatUsersUnreadNotifications()
     {

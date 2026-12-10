@@ -19,6 +19,7 @@ public class CustomWebAppFactory : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
 
+    /// <inheritdoc />
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.ConfigureAppConfiguration((context, configuration) =>
@@ -54,6 +55,7 @@ public class CustomWebAppFactory : WebApplicationFactory<Program>
         });
     }
 
+    /// <inheritdoc />
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);

@@ -8,8 +8,14 @@ using Moq;
 
 namespace EduHub.UnitTests.Services;
 
+/// <summary>
+/// Unit tests for <see cref="EduHub.Infrastructure.Services.AnnouncementService"/> creation and notification dispatch.
+/// </summary>
 public class AnnouncementServiceTests
 {
+    /// <summary>
+    /// Verifies that creating an announcement sends notifications only to students enrolled in that course.
+    /// </summary>
     [Fact]
     public async Task CreateAsync_NotifiesOnlyStudentsEnrolledInThatCourse_NotEveryone()
     {
@@ -38,6 +44,9 @@ public class AnnouncementServiceTests
         notificationsMock.Verify(n => n.NotifyAsync(200, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    /// <summary>
+    /// Verifies that creating an announcement for a missing course returns <see langword="null"/>.
+    /// </summary>
     [Fact]
     public async Task CreateAsync_CourseDoesNotExist_ReturnsNull()
     {

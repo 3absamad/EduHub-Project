@@ -5,8 +5,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EduHub.Web.Controllers;
 
+/// <summary>Handles course browsing, details, and instructor course builder actions.</summary>
+/// <param name="api">The API client.</param>
 public class CoursesController(ApiClient api) : Controller
 {
+    /// <summary>Displays the filtered and paginated course catalog.</summary>
     [HttpGet]
     public async Task<IActionResult> Index(
         string? search,
@@ -35,6 +38,7 @@ public class CoursesController(ApiClient api) : Controller
         });
     }
 
+    /// <summary>Displays detailed information, curriculum, and enrollment actions for a course.</summary>
     [HttpGet]
     public async Task<IActionResult> Details(int id)
     {
@@ -53,10 +57,12 @@ public class CoursesController(ApiClient api) : Controller
         });
     }
 
+    /// <summary>Displays courses owned by the current instructor.</summary>
     [Authorize(Roles = "Instructor")]
     [HttpGet]
     public async Task<IActionResult> Mine() => View(await api.MyCoursesAsync());
 
+    /// <summary>Displays the create course form.</summary>
     [Authorize(Roles = "Instructor")]
     [HttpGet]
     public async Task<IActionResult> Create()
@@ -65,6 +71,7 @@ public class CoursesController(ApiClient api) : Controller
         return View("Form", new CourseFormViewModel { Categories = cats.Ok ? cats.Data ?? [] : [] });
     }
 
+    /// <summary>Creates a new course in Draft status.</summary>
     [Authorize(Roles = "Instructor")]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -90,6 +97,7 @@ public class CoursesController(ApiClient api) : Controller
         return RedirectToAction(nameof(Manage), new { id = res.Data!.Id });
     }
 
+    /// <summary>Displays the edit form for an existing course.</summary>
     [Authorize(Roles = "Instructor,Admin")]
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
@@ -118,6 +126,7 @@ public class CoursesController(ApiClient api) : Controller
         });
     }
 
+    /// <summary>Updates an existing course's details.</summary>
     [Authorize(Roles = "Instructor,Admin")]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -144,6 +153,7 @@ public class CoursesController(ApiClient api) : Controller
         return RedirectToAction(nameof(Manage), new { id });
     }
 
+    /// <summary>Displays the curriculum builder for a course.</summary>
     [Authorize(Roles = "Instructor,Admin")]
     [HttpGet]
     public async Task<IActionResult> Manage(int id)
@@ -158,6 +168,7 @@ public class CoursesController(ApiClient api) : Controller
         return View(res.Data);
     }
 
+    /// <summary>Submits a course for administrator approval.</summary>
     [Authorize(Roles = "Instructor")]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -170,6 +181,7 @@ public class CoursesController(ApiClient api) : Controller
         return RedirectToAction(nameof(Manage), new { id });
     }
 
+    /// <summary>Deletes a course.</summary>
     [Authorize(Roles = "Instructor,Admin")]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -187,6 +199,7 @@ public class CoursesController(ApiClient api) : Controller
     }
 
     // ── Sections ──────────────────────────────────────────────────────────────
+    /// <summary>Adds a new section to a course.</summary>
     [Authorize(Roles = "Instructor,Admin")]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -197,6 +210,7 @@ public class CoursesController(ApiClient api) : Controller
         return RedirectToAction(nameof(Manage), new { id = courseId });
     }
 
+    /// <summary>Updates a course section.</summary>
     [Authorize(Roles = "Instructor,Admin")]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -207,6 +221,7 @@ public class CoursesController(ApiClient api) : Controller
         return RedirectToAction(nameof(Manage), new { id = courseId });
     }
 
+    /// <summary>Moves a section up or down in course order.</summary>
     [Authorize(Roles = "Instructor,Admin")]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -228,6 +243,7 @@ public class CoursesController(ApiClient api) : Controller
         return RedirectToAction(nameof(Manage), new { id = courseId });
     }
 
+    /// <summary>Deletes a section from a course.</summary>
     [Authorize(Roles = "Instructor,Admin")]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -239,6 +255,7 @@ public class CoursesController(ApiClient api) : Controller
     }
 
     // ── Lessons ───────────────────────────────────────────────────────────────
+    /// <summary>Adds a new lesson to a section.</summary>
     [Authorize(Roles = "Instructor,Admin")]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -257,6 +274,7 @@ public class CoursesController(ApiClient api) : Controller
         return RedirectToAction(nameof(Manage), new { id = courseId });
     }
 
+    /// <summary>Updates an existing lesson.</summary>
     [Authorize(Roles = "Instructor,Admin")]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -276,6 +294,7 @@ public class CoursesController(ApiClient api) : Controller
         return RedirectToAction(nameof(Manage), new { id = courseId });
     }
 
+    /// <summary>Moves a lesson up or down within its section.</summary>
     [Authorize(Roles = "Instructor,Admin")]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -298,6 +317,7 @@ public class CoursesController(ApiClient api) : Controller
         return RedirectToAction(nameof(Manage), new { id = courseId });
     }
 
+    /// <summary>Deletes a lesson from a section.</summary>
     [Authorize(Roles = "Instructor,Admin")]
     [HttpPost]
     [ValidateAntiForgeryToken]

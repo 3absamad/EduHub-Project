@@ -14,6 +14,8 @@ public class NotificationQueryService : INotificationQueryService
 {
     private readonly AppDbContext _db;
 
+    /// <summary>Initializes a new instance of <see cref="NotificationQueryService"/>.</summary>
+    /// <param name="db">The application database context.</param>
     public NotificationQueryService(AppDbContext db)
     {
         _db = db;
