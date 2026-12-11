@@ -45,10 +45,41 @@ public static class TextTools
     private static string Stem(string w)
     {
         if (w.Length <= 3) return w;
-        foreach (var suffix in new[] { "ing", "ed", "es", "s" })
+
+        // Strip plural / 3rd-person endings first without breaking silent-'e' words like "certificates".
+        if (w.EndsWith("ies", StringComparison.Ordinal) && w.Length > 4)
+            w = w[..^3] + "y";
+        else if (w.EndsWith("zzes", StringComparison.Ordinal) && w.Length > 5)
+            w = w[..^3];
+        else if ((w.EndsWith("ches", StringComparison.Ordinal) || w.EndsWith("shes", StringComparison.Ordinal) ||
+                  w.EndsWith("xes", StringComparison.Ordinal) || w.EndsWith("zes", StringComparison.Ordinal) ||
+                  w.EndsWith("sses", StringComparison.Ordinal)) && w.Length > 4)
+            w = w[..^2];
+        else if (w.EndsWith("s", StringComparison.Ordinal) && !w.EndsWith("ss", StringComparison.Ordinal) && w.Length > 3)
+            w = w[..^1];
+
+        foreach (var suffix in new[] { "ment", "ing", "ed" })
             if (w.EndsWith(suffix, StringComparison.Ordinal) && w.Length - suffix.Length >= 3)
                 return w[..^suffix.Length];
+
         return w;
+    }
+
+    private static bool TokenMatches(string queryToken, HashSet<string> passageWords)
+    {
+        if (passageWords.Contains(queryToken)) return true;
+        if (queryToken.Length < 5) return false;
+
+        foreach (var word in passageWords)
+        {
+            if (word.Length < 5) continue;
+            var min = Math.Min(queryToken.Length, word.Length);
+            var requiredPrefix = Math.Max(5, min - 2);
+            var shared = 0;
+            while (shared < min && queryToken[shared] == word[shared]) shared++;
+            if (shared >= requiredPrefix) return true;
+        }
+        return false;
     }
 
     /// <summary>Splits text into meaningful sentences.</summary>
@@ -107,7 +138,7 @@ public static class TextTools
     }
 
     /// <summary>Score = share of the question's words found in the passage. Weak matches are dropped.</summary>
-    public static List<ScoredPassage> Search(string question, IEnumerable<Passage> passages, int take = 3, double minScore = 0.34)
+    public static List<ScoredPassage> Search(string question, IEnumerable<Passage> passages, int take = 3, double minScore = 0.25)
     {
         var q = Tokens(question).Distinct().ToList();
         if (q.Count == 0) return new List<ScoredPassage>();
@@ -115,8 +146,8 @@ public static class TextTools
         return passages
             .Select(p =>
             {
-                var words = Tokens(p.Text).ToHashSet();
-                return new ScoredPassage(p, (double)q.Count(words.Contains) / q.Count);
+                var words = Tokens($"{p.Source} {p.Text}").ToHashSet();
+                return new ScoredPassage(p, (double)q.Count(t => TokenMatches(t, words)) / q.Count);
             })
             .Where(x => x.Score >= minScore)
             .OrderByDescending(x => x.Score)

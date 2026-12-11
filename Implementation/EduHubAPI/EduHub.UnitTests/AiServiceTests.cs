@@ -292,4 +292,28 @@ public sealed class AiServiceTests : IDisposable
         ok.Value.Sources.Should().ContainSingle().Which.Title.Should().Be("Certificates");
         hidden.Value!.Grounded.Should().BeFalse();
     }
+
+    /// <summary>
+    /// Verifies that support Q&amp;A matches morphological topic queries such as enrollment and calls the model with approved docs.
+    /// </summary>
+    [Theory]
+    [InlineData("enrollment")]
+    [InlineData("How do I pay for a course?")]
+    public async Task Support_topic_variants_match_approved_docs_and_call_model(string question)
+    {
+        _currentUser = null;
+        _db.SupportDocuments.Add(new SupportDocument
+        {
+            Title = "Enrolling in a course",
+            Content = "Paid courses use a secure checkout and you get access only after the payment is confirmed.",
+            IsApproved = true
+        });
+        await _db.SaveChangesAsync();
+        SetupLlm("Complete the secure checkout to unlock course access.");
+
+        var result = await _sut.SupportAskAsync(new AskRequest(question));
+
+        result.Value!.Grounded.Should().BeTrue();
+        result.Value.Answer.Should().Be("Complete the secure checkout to unlock course access.");
+    }
 }

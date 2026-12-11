@@ -47,8 +47,14 @@ public sealed class GeminiClient(HttpClient http, IConfiguration config, ILogger
             }
 
             var json = await res.Content.ReadFromJsonAsync<JsonElement>(ct);
+            if (!json.TryGetProperty("candidates", out var candidates) || candidates.GetArrayLength() == 0)
+                return null;
+            if (!candidates[0].TryGetProperty("content", out var content) ||
+                !content.TryGetProperty("parts", out var parts))
+                return null;
+
             var sb = new StringBuilder();
-            foreach (var part in json.GetProperty("candidates")[0].GetProperty("content").GetProperty("parts").EnumerateArray())
+            foreach (var part in parts.EnumerateArray())
             {
                 if (part.TryGetProperty("thought", out var thought) && thought.ValueKind == JsonValueKind.True) continue;
                 if (part.TryGetProperty("text", out var text)) sb.Append(text.GetString());

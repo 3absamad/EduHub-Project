@@ -75,4 +75,24 @@ public class TextToolsTests
         chunks.Should().HaveCountGreaterThan(1);
         chunks.Should().OnlyContain(c => c.Length <= 200);
     }
+
+    /// <summary>
+    /// Verifies that search matches plurals, morphological variants, and passage titles such as enrollment and certificates.
+    /// </summary>
+    [Theory]
+    [InlineData("enrollment", "Enrolling in a course")]
+    [InlineData("certificates", "Certificates")]
+    [InlineData("registration", "Registration")]
+    [InlineData("payments", "Enrolling in a course")]
+    public void Search_matches_support_topic_variants(string query, string expectedSource)
+    {
+        var passages = new[]
+        {
+            new Passage("Registration", "To create an account open the Sign up page. You can register as a Student or Instructor."),
+            new Passage("Enrolling in a course", "Free courses open when you click Enroll. Paid courses use checkout and payment confirmation."),
+            new Passage("Certificates", "You receive a PDF certificate after finishing all lessons.")
+        };
+
+        TextTools.Search(query, passages).Should().Contain(h => h.Passage.Source == expectedSource);
+    }
 }
