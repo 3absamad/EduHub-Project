@@ -50,6 +50,11 @@ main {
         color: var(--ink);
     }
 
+    .navbar-eh .nav-link.active {
+        color: var(--ink);
+        font-weight: 700;
+    }
+
 .avatar {
     width: 34px;
     height: 34px;

@@ -1,4 +1,12 @@
 
+@{
+	var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+	var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+	bool IsRoute(string controller, params string[] actions) =>
+		string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase) &&
+		(actions.Length == 0 || actions.Any(a => string.Equals(currentAction, a, StringComparison.OrdinalIgnoreCase)));
+	string ActiveClass(bool isActive) => isActive ? "active" : "";
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -44,7 +52,7 @@
 				<ul class="navbar-nav me-auto">
 
 					<li class="nav-item">
-						<a class="nav-link"
+						<a class="nav-link @ActiveClass(IsRoute("Courses", "Index", "Details") || IsRoute("Payments") || IsRoute("CourseCommunity", "Reviews"))"
 						   asp-controller="Courses"
 						   asp-action="Index">
 							Courses
@@ -54,21 +62,21 @@
 					@if (User.IsInRole("Student"))
 					{
 						<li class="nav-item">
-							<a class="nav-link"
+							<a class="nav-link @ActiveClass(IsRoute("Enrollments") || IsRoute("Learning", "Course") || IsRoute("Quizzes", "Take"))"
 							   asp-controller="Enrollments"
 							   asp-action="Mine">
 								My enrollments
 							</a>
 						</li>
 						<li class="nav-item">
-							<a class="nav-link"
+							<a class="nav-link @ActiveClass(IsRoute("Learning", "Bookmarks"))"
 							   asp-controller="Learning"
 							   asp-action="Bookmarks">
 								Bookmarks
 							</a>
 						</li>
 						<li class="nav-item">
-							<a class="nav-link"
+							<a class="nav-link @ActiveClass(IsRoute("Certificates", "Index", "Evaluate"))"
 							   asp-controller="Certificates"
 							   asp-action="Index">
 								Certificates
@@ -79,7 +87,7 @@
 					@if (User.IsInRole("Instructor"))
 					{
 						<li class="nav-item">
-							<a class="nav-link"
+							<a class="nav-link @ActiveClass(IsRoute("Courses", "Mine", "Edit", "Manage") || IsRoute("Videos") || IsRoute("Quizzes", "Manage") || IsRoute("CourseCommunity", "Announcements"))"
 							   asp-controller="Courses"
 							   asp-action="Mine">
 								My courses
@@ -87,7 +95,7 @@
 						</li>
 
 						<li class="nav-item">
-							<a class="nav-link"
+							<a class="nav-link @ActiveClass(IsRoute("Courses", "Create"))"
 							   asp-controller="Courses"
 							   asp-action="Create">
 								+ Create course
@@ -95,7 +103,7 @@
 						</li>
 
 						<li class="nav-item">
-							<a class="nav-link"
+							<a class="nav-link @ActiveClass(IsRoute("Analytics", "Instructor"))"
 							   asp-controller="Analytics"
 							   asp-action="Instructor">
 								Analytics
@@ -106,7 +114,7 @@
 					@if (User.IsInRole("Admin"))
 					{
 						<li class="nav-item">
-							<a class="nav-link"
+							<a class="nav-link @ActiveClass(IsRoute("Admin", "Index"))"
 							   asp-controller="Admin"
 							   asp-action="Index">
 								Dashboard
@@ -114,7 +122,7 @@
 						</li>
 
 						<li class="nav-item">
-							<a class="nav-link"
+							<a class="nav-link @ActiveClass(IsRoute("AdminCourses"))"
 							   asp-controller="AdminCourses"
 							   asp-action="Pending">
 								Course approval
@@ -123,7 +131,7 @@
 
 						<!-- Categories Management -->
 						<li class="nav-item">
-							<a class="nav-link"
+							<a class="nav-link @ActiveClass(IsRoute("Categories"))"
 							   asp-controller="Categories"
 							   asp-action="Index">
 								Categories
@@ -131,7 +139,7 @@
 						</li>
 
 						<li class="nav-item">
-							<a class="nav-link"
+							<a class="nav-link @ActiveClass(IsRoute("Coupons"))"
 							   asp-controller="Coupons"
 							   asp-action="Index">
 								Coupons
@@ -139,7 +147,7 @@
 						</li>
 
 						<li class="nav-item">
-							<a class="nav-link"
+							<a class="nav-link @ActiveClass(IsRoute("Admin", "Users", "UserDetails"))"
 							   asp-controller="Admin"
 							   asp-action="Users">
 								Users
@@ -147,7 +155,7 @@
 						</li>
 
 						<li class="nav-item">
-							<a class="nav-link"
+							<a class="nav-link @ActiveClass(IsRoute("Admin", "Settings"))"
 							   asp-controller="Admin"
 							   asp-action="Settings">
 								Settings
@@ -155,7 +163,7 @@
 						</li>
 
 						<li class="nav-item">
-							<a class="nav-link"
+							<a class="nav-link @ActiveClass(IsRoute("Analytics", "Admin"))"
 							   asp-controller="Analytics"
 							   asp-action="Admin">
 								Analytics
@@ -180,12 +188,12 @@
 						</li>
 
 						<li class="nav-item">
-							<a asp-controller="Profile" asp-action="Index" class="nav-link d-flex align-items-center gap-2 p-0 text-decoration-none" title="Manage Profile">
+							<a asp-controller="Profile" asp-action="Index" class="nav-link d-flex align-items-center gap-2 p-0 text-decoration-none @ActiveClass(IsRoute("Profile"))" title="Manage Profile">
 								<span class="avatar">
 									@name.Substring(0, 1).ToUpper()
 								</span>
 
-								<span class="fw-semibold">@name</span>
+								<span class="@(IsRoute("Profile") ? "fw-bold" : "fw-semibold")">@name</span>
 
 								@if (role is not null)
 								{
@@ -207,7 +215,7 @@
 					else
 					{
 						<li class="nav-item">
-							<a class="nav-link"
+							<a class="nav-link @ActiveClass(IsRoute("Account", "Login"))"
 							   asp-controller="Account"
 							   asp-action="Login">
 								Log in
