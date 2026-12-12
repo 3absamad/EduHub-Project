@@ -1,0 +1,66 @@
+@inject IConfiguration Config
+@{
+	var clientId = Config["Google:ClientId"];
+	var returnUrl = ViewBag.ReturnUrl as string ?? string.Empty;
+}
+@* Rendered only when Google:ClientId is configured, so the page works without Google set up. *@
+@if (!string.IsNullOrWhiteSpace(clientId))
+{
+	<div class="auth-divider"><span>or continue with</span></div>
+	<div id="g-btn" class="d-flex justify-content-center"></div>
+	<div id="g-err" class="alert alert-danger py-2 mt-3 mb-0" hidden></div>
+
+	<script src="https://accounts.google.com/gsi/client" async defer></script>
+	<script>
+    window.onGoogleLibraryLoad = function() {
+        const errorBox = document.getElementById('g-err');
+        const token = document.querySelector(
+            'input[name="__RequestVerificationToken"]')?.value;
+
+        google.accounts.id.initialize({
+            client_id: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(clientId)),
+            callback: async function(response) {
+                errorBox.hidden = true;
+
+                try {
+                    const result = await fetch('/Account/GoogleLogin', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type':
+                                'application/x-www-form-urlencoded;charset=UTF-8'
+                        },
+                        body: new URLSearchParams({
+                            credential: response.credential,
+                            returnUrl:
+                                @Html.Raw(System.Text.Json.JsonSerializer.Serialize(returnUrl)),
+                            __RequestVerificationToken: token ?? ''
+                        })
+                    });
+
+                    const data = await result.json();
+
+                    if (!result.ok || !data.ok) {
+                        throw new Error(data.error || 'Google sign-in failed.');
+                    }
+
+                    window.location.href = data.redirect;
+                } catch (error) {
+                    errorBox.textContent =
+                        error.message || 'Google sign-in failed.';
+                    errorBox.hidden = false;
+                }
+            }
+        });
+
+        google.accounts.id.renderButton(
+            document.getElementById('g-btn'),
+            { theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', width: 320 }
+        );
+    };
+	</script>
+
+	<script src="https://accounts.google.com/gsi/client"
+			async defer
+			onload="window.onGoogleLibraryLoad()">
+</script>
+}

@@ -36,7 +36,7 @@ public static class AuthExtensions
             .AddSignInManager();
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
-        // lazy: القيم بتتقري وقت الاستخدام، عشان الـ tests تقدر تغيّر الـ config
+        
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<IOptions<JwtOptions>>((bearer, opt) =>
             {
@@ -53,6 +53,14 @@ public static class AuthExtensions
                 };
             });
         services.AddAuthorization();
+
+        // Google sign-in (disabled until Google:ClientId is set)
+        services.AddOptions<GoogleAuthOptions>().BindConfiguration("Google");
+        services.AddHttpClient<IGoogleAuthService, GoogleAuthService>(c =>
+        {
+            c.BaseAddress = new Uri("https://oauth2.googleapis.com/");
+            c.Timeout = TimeSpan.FromSeconds(10);
+        });
 
         services.AddSingleton<ITokenService, TokenService>();
         services.AddScoped<IAuthService, AuthService>();

@@ -1,70 +1,70 @@
 @model ApiResult<Paged<Course>>
 @{
-    ViewData["Title"] = "Course Approval";
-    var page = (int)(ViewData["Page"] ?? 1);
+	ViewData["Title"] = "Course Approval";
+	var page = (int)(ViewData["Page"] ?? 1);
 }
 
 <div class="page-head">
-    <h2>Pending Course Approvals</h2>
-    <p class="text-muted mb-0">Review submitted courses and approve or reject with a reason.</p>
+	<h2>Pending Course Approvals</h2>
+	<p class="text-muted mb-0">Review submitted courses and approve or reject with a reason.</p>
 </div>
 
 @if (!Model.Ok)
 {
-    <div class="alert alert-danger">@Model.Error</div>
+	<div class="alert alert-danger">@Model.Error</div>
 }
 else if (Model.Data!.Items.Count == 0)
 {
-    <div class="empty">
-        <div style="font-size:2.5rem">✅</div>
-        <h5 class="mt-2">No courses pending approval</h5>
-        <p class="mb-0">All submitted courses have been reviewed.</p>
-    </div>
+	<div class="empty">
+		<div style="font-size:2.5rem"><i class="bi bi-check-circle-fill"></i></div>
+		<h5 class="mt-2">No courses pending approval</h5>
+		<p class="mb-0">All submitted courses have been reviewed.</p>
+	</div>
 }
 else
 {
-    <div class="card shadow-sm">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>Course</th>
-                        <th>Instructor</th>
-                        <th>Category</th>
-                        <th>Price</th>
-                        <th class="text-end">Decision</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var c in Model.Data.Items)
-                    {
-                        <tr>
-                            <td>
-                                <div class="fw-bold">@c.Title</div>
-                                <div class="text-muted small line-clamp" style="max-width: 360px;">@c.Description</div>
-                            </td>
-                            <td>@c.InstructorName</td>
-                            <td>@c.CategoryName / @c.SubCategoryName</td>
-                            <td>@(c.Price == 0 ? "Free" : c.Price.ToString("C2"))</td>
-                            <td class="text-end">
-                                <a asp-controller="Courses" asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary">Review</a>
-                                <form asp-action="Approve" asp-route-id="@c.Id" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-sm btn-success">Approve</button>
-                                </form>
-                                <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="collapse" data-bs-target="#reject-@c.Id">Reject</button>
-                            </td>
-                        </tr>
-                        <tr class="collapse" id="reject-@c.Id">
-                            <td colspan="5" class="bg-light">
-                                <form asp-action="Reject" asp-route-id="@c.Id" method="post" class="d-flex gap-2 p-2">
-                                    <input type="text" name="reason" class="form-control form-control-sm" placeholder="Mandatory rejection reason..." required maxlength="1000" />
-                                    <button type="submit" class="btn btn-sm btn-danger">Confirm Reject</button>
-                                </form>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    </div>
+	<div class="card shadow-sm">
+		<div class="table-responsive">
+			<table class="table table-hover align-middle mb-0">
+				<thead class="table-light">
+					<tr>
+						<th>Course</th>
+						<th>Instructor</th>
+						<th>Category</th>
+						<th>Price</th>
+						<th class="text-end">Decision</th>
+					</tr>
+				</thead>
+				<tbody>
+					@foreach (var c in Model.Data.Items)
+					{
+						<tr>
+							<td>
+								<div class="fw-bold">@c.Title</div>
+								<div class="text-muted small line-clamp" style="max-width: 360px;">@c.Description</div>
+							</td>
+							<td>@c.InstructorName</td>
+							<td>@c.CategoryName / @c.SubCategoryName</td>
+							<td>@(c.Price == 0 ? "Free" : c.Price.ToString("C2"))</td>
+							<td class="text-end">
+								<a asp-controller="Courses" asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary">Review</a>
+								<form asp-action="Approve" asp-route-id="@c.Id" method="post" class="d-inline">
+									<button type="submit" class="btn btn-sm btn-success">Approve</button>
+								</form>
+								<button type="button" class="btn btn-sm btn-danger" data-bs-toggle="collapse" data-bs-target="#reject-@c.Id">Reject</button>
+							</td>
+						</tr>
+						<tr class="collapse" id="reject-@c.Id">
+							<td colspan="5" class="bg-light">
+								<form asp-action="Reject" asp-route-id="@c.Id" method="post" class="d-flex gap-2 p-2">
+									<input type="text" name="reason" class="form-control form-control-sm" placeholder="Mandatory rejection reason..." required maxlength="1000" />
+									<button type="submit" class="btn btn-sm btn-danger">Confirm Reject</button>
+								</form>
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	</div>
 }

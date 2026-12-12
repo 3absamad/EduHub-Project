@@ -1,0 +1,14 @@
+@{
+	ViewData["Title"] = "Server error";
+}
+
+<div class="error-page">
+	<div class="error-page__badge is-error"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></div>
+	<div class="error-page__code">500</div>
+	<h1 class="h3 fw-bold mt-2">Something went wrong</h1>
+	<p>An unexpected error occurred while processing your request. Please try again in a moment.</p>
+	<div class="d-flex gap-2 justify-content-center flex-wrap">
+		<a class="btn btn-brand" asp-controller="Home" asp-action="Index"><i class="bi bi-house"></i> Return home</a>
+		<a class="btn btn-ghost" href="javascript:location.reload()"><i class="bi bi-arrow-clockwise"></i> Try again</a>
+	</div>
+</div>

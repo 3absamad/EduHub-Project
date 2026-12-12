@@ -27,5 +27,10 @@ public class AiController(ApiClient api) : Controller
     [HttpPost, AllowAnonymous]
     public async Task<IActionResult> Support(string question) => Reply(await api.SupportAskAsync(question));
 
+    /// <summary>Returns how many AI requests the current user has used today.</summary>
+    /// <returns>A JSON response containing the usage.</returns>
+    [HttpGet, Authorize]
+    public async Task<IActionResult> Usage() => Reply(await api.AiUsageAsync());
+
     private IActionResult Reply<T>(ApiResult<T> r) => Json(new { ok = r.Ok, data = r.Data, error = r.Error });
 }

@@ -1,49 +1,51 @@
-﻿@model ApiResult<List<Course>>
+@model ApiResult<List<Course>>
 @{
-    ViewData["Title"] = "My courses";
+	ViewData["Title"] = "My courses";
 }
 
-<div class="page-head d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <div>
-        <h2>My courses</h2>
-        <p class="text-muted mb-0">Manage your courses, sections, lessons, and submission status.</p>
-    </div>
-    <a asp-action="Create" class="btn btn-brand">+ Create Course</a>
+<div class="page-head with-icon">
+	<span class="icon-tile lg tile-sun"><i class="bi bi-easel2-fill"></i></span>
+	<div class="grow">
+		<h2>My courses</h2>
+		<p class="text-muted mb-0">Manage your courses, sections, lessons, and submission status.</p>
+	</div>
+	<a asp-action="Create" class="btn btn-brand"><i class="bi bi-plus-lg"></i> Create course</a>
 </div>
 
 @if (!Model.Ok)
 {
-    <div class="alert alert-danger">@Model.Error</div>
+	<div class="alert alert-danger">@Model.Error</div>
 }
 else if (Model.Data!.Count == 0)
 {
-    <div class="empty">
-        <div style="font-size:2.5rem">🧑‍🏫</div>
-        <h5 class="mt-2">You haven't created any courses yet</h5>
-        <p class="mb-3">Create your first course in Draft status and build its curriculum.</p>
-        <a asp-action="Create" class="btn btn-brand">+ Create Course</a>
-    </div>
+	<div class="empty">
+		<div style="font-size:2.5rem"><i class="bi bi-person-workspace"></i></div>
+		<h5 class="mt-2">You haven't created any courses yet</h5>
+		<p class="mb-3">Create your first course in Draft status and build its curriculum.</p>
+		<a asp-action="Create" class="btn btn-brand"><i class="bi bi-plus-lg"></i> Create course</a>
+	</div>
 }
 else
 {
-    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-4">
-        @foreach (var c in Model.Data)
-        {
-            <div class="col">
-                <div class="d-flex flex-column h-100">
-                    <partial name="_CourseCard" model="c" />
-                    @if (!string.IsNullOrWhiteSpace(c.RejectionReason))
-                    {
-                        <div class="alert alert-danger py-1 px-2 small mt-2 mb-0">
-                            <strong>Rejected:</strong> @c.RejectionReason
-                        </div>
-                    }
-                    <div class="d-flex gap-2 mt-2">
-                        <a asp-action="Manage" asp-route-id="@c.Id" class="btn btn-sm btn-primary flex-grow-1">Manage / Builder</a>
-                        <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary">Preview</a>
-                    </div>
-                </div>
-            </div>
-        }
-    </div>
+	<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-4">
+		@foreach (var c in Model.Data)
+		{
+			<div class="col">
+				<div class="d-flex flex-column h-100">
+					<partial name="_CourseCard" model="c" />
+					@if (!string.IsNullOrWhiteSpace(c.RejectionReason))
+					{
+						<div class="alert alert-danger py-1 px-2 small mt-2 mb-0">
+							<strong>Rejected:</strong> @c.RejectionReason
+						</div>
+					}
+					<div class="action-bar mt-2">
+						<a asp-action="Manage" asp-route-id="@c.Id" class="btn btn-sm btn-primary flex-grow-1" title="Manage course"><i class="bi bi-sliders2"></i> Manage</a>
+						<a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-success" title="Preview"><i class="bi bi-eye-fill"></i> Preview</a>
+						<a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-warning btn-icon" title="Edit" aria-label="Edit"><i class="bi bi-pencil-square"></i></a>
+					</div>
+				</div>
+			</div>
+		}
+	</div>
 }

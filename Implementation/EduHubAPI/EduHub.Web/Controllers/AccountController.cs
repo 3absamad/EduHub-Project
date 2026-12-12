@@ -27,6 +27,18 @@ public class AccountController(ApiClient api) : Controller
         return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction("Index", "Courses");
     }
 
+    /// <summary>Completes Google sign-in: receives the Google credential from the browser and signs the user in.</summary>
+    [HttpPost]
+    public async Task<IActionResult> GoogleLogin(string credential, string? returnUrl)
+    {
+        var r = await api.GoogleLoginAsync(credential);
+        if (!r.Ok) return Json(new { ok = false, error = r.Error ?? "Google sign-in failed." });
+
+        await HttpContext.SignInAsync(Scheme, Session.Principal(r.Data!), Session.Props(r.Data!));
+        var target = Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Action("Index", "Courses");
+        return Json(new { ok = true, redirect = target });
+    }
+
     /// <summary>Displays the registration page.</summary>
     [HttpGet]
     public IActionResult Register() => View();
@@ -47,7 +59,7 @@ public class AccountController(ApiClient api) : Controller
     public async Task<IActionResult> Logout()
     {
         if (await HttpContext.GetTokenAsync("refresh_token") is { } refresh)
-            await api.LogoutAsync(refresh);               
+            await api.LogoutAsync(refresh);
         await HttpContext.SignOutAsync(Scheme);
         return RedirectToAction("Index", "Home");
     }

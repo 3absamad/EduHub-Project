@@ -49,6 +49,10 @@ public sealed partial class ApiClient(HttpClient http, IHttpContextAccessor acce
     public Task<ApiResult<AuthResponse>> RegisterAsync(string firstName, string lastName, string email, string password, string role) =>
         Send<AuthResponse>(HttpMethod.Post, "api/auth/register", new { email, password, firstName, lastName, role });
 
+    /// <summary>Signs in with a Google ID token (the credential from Google Identity Services).</summary>
+    public Task<ApiResult<AuthResponse>> GoogleLoginAsync(string idToken) =>
+        Send<AuthResponse>(HttpMethod.Post, "api/auth/google", new { idToken });
+
     /// <summary>Refreshes an access token.</summary>
     public Task<ApiResult<AuthResponse>> RefreshAsync(string refreshToken) =>
         Send<AuthResponse>(HttpMethod.Post, "api/auth/refresh", new { refreshToken });
@@ -82,6 +86,10 @@ public sealed partial class ApiClient(HttpClient http, IHttpContextAccessor acce
         catch (HttpRequestException)
         {
             return new(0, default, "The server could not be reached. Please try again in a moment.");
+        }
+        catch (TaskCanceledException)   // HttpClient timeout (e.g. a slow AI answer) - do not crash the page
+        {
+            return new(0, default, "The request took too long. Please try again.");
         }
     }
 

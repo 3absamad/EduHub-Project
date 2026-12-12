@@ -467,7 +467,7 @@
 	<!-- Statistics -->
 	<div class="stats-grid">
 		<div class="stat-card">
-			<div class="stat-icon">📚</div>
+			<div class="stat-icon"><i class="bi bi-journal-bookmark-fill"></i></div>
 			<div>
 				<h3>@categories.Count</h3>
 				<p>Total Categories</p>
@@ -475,7 +475,7 @@
 		</div>
 
 		<div class="stat-card">
-			<div class="stat-icon">📂</div>
+			<div class="stat-icon"><i class="bi bi-folder2-open"></i></div>
 			<div>
 				<h3>@totalSubCategories</h3>
 				<p>Total Subcategories</p>
@@ -483,7 +483,7 @@
 		</div>
 
 		<div class="stat-card">
-			<div class="stat-icon">✨</div>
+			<div class="stat-icon"><i class="bi bi-stars"></i></div>
 			<div>
 				<h3>@(categories.Count + totalSubCategories)</h3>
 				<p>Total Classifications</p>
@@ -550,7 +550,7 @@
 	@if (!categories.Any())
 	{
 		<div class="empty-state">
-			<div class="empty-icon">📚</div>
+			<div class="empty-icon"><i class="bi bi-journal-bookmark-fill"></i></div>
 			<h4>No Categories Yet</h4>
 			<p>Create your first category using the form above.</p>
 		</div>
@@ -565,7 +565,7 @@
 
 					<div class="category-card-header">
 						<div class="category-heading">
-							<div class="category-icon">📁</div>
+							<div class="category-icon"><i class="bi bi-folder-fill"></i></div>
 							<div>
 								<h3>@category.Name</h3>
 								<span>
@@ -630,7 +630,7 @@
 						@if (category.SubCategories == null || !category.SubCategories.Any())
 						{
 							<div class="empty-state">
-								<div class="empty-icon">📂</div>
+								<div class="empty-icon"><i class="bi bi-folder2-open"></i></div>
 								<h4>No Subcategories</h4>
 								<p>Add the first subcategory below.</p>
 							</div>
@@ -713,7 +713,7 @@
 		</div>
 
 		<div class="no-search-results" id="noSearchResults">
-			<div style="font-size:32px; margin-bottom:10px;">🔎</div>
+			<div style="font-size:32px; margin-bottom:10px;"><i class="bi bi-search"></i></div>
 			<h5>No matching categories</h5>
 			<p class="mb-0">Try another search term.</p>
 		</div>

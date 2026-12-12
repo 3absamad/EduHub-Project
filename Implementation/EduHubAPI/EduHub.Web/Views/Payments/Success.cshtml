@@ -1,76 +1,76 @@
 @model PaymentSuccessViewModel
 @{
-    ViewData["Title"] = "Payment Successful";
-    var conf = Model.Confirmation;
-    var confirmed = Model.EnrolledDirectly || (conf is { Ok: true, Data.Activated: true });
-    var courseId = Model.CourseId ?? conf?.Data?.CourseId;
+	ViewData["Title"] = "Payment Successful";
+	var conf = Model.Confirmation;
+	var confirmed = Model.EnrolledDirectly || (conf is { Ok: true, Data.Activated: true });
+	var courseId = Model.CourseId ?? conf?.Data?.CourseId;
 }
 
 <div class="card shadow-sm mx-auto my-5" style="max-width: 560px;">
-    <div class="card-body text-center p-4">
-        @if (confirmed)
-        {
-            <div class="fs-1 text-success mb-2">✓</div>
-            <h2 class="h4 mb-2">Enrollment Confirmed</h2>
-            @if (conf?.Data is { } info)
-            {
-                <p class="text-muted mb-3">
-                    Your payment of <strong>@info.Amount.ToString("0.00") @info.Currency</strong> for
-                    <strong>@info.CourseTitle</strong> is confirmed and your access is now active.
-                </p>
-            }
-            else
-            {
-                <p class="text-muted mb-3">
-                    Your enrollment is confirmed and your course access is now active.
-                </p>
-            }
-        }
-        else if (conf is { Ok: true, Data: { } pending })
-        {
-            <div class="fs-1 text-warning mb-2">⏳</div>
-            <h2 class="h4 mb-2">Payment Processing</h2>
-            <p class="text-muted mb-3">
-                We are waiting for Stripe to finalize your payment for <strong>@pending.CourseTitle</strong>
-                (status: <strong>@pending.EnrollmentStatus</strong>).
-            </p>
-        }
-        else if (conf is { Ok: false })
-        {
-            <div class="fs-1 text-warning mb-2">!</div>
-            <h2 class="h4 mb-2">Verification Needed</h2>
-            <p class="text-muted mb-3">@(conf.Error ?? "Could not verify payment status automatically.")</p>
-        }
-        else
-        {
-            <div class="fs-1 text-success mb-2">✓</div>
-            <h2 class="h4 mb-2">Payment Received</h2>
-            <p class="text-muted mb-3">
-                Thank you! Log in as a student or check My Enrollments to view your course access.
-            </p>
-        }
+	<div class="card-body text-center p-4">
+		@if (confirmed)
+		{
+			<div class="fs-1 text-success mb-2"><i class="bi bi-check-circle-fill"></i></div>
+			<h2 class="h4 mb-2">Enrollment Confirmed</h2>
+			@if (conf?.Data is { } info)
+			{
+				<p class="text-muted mb-3">
+					Your payment of <strong>@info.Amount.ToString("0.00") @info.Currency</strong> for
+					<strong>@info.CourseTitle</strong> is confirmed and your access is now active.
+				</p>
+			}
+			else
+			{
+				<p class="text-muted mb-3">
+					Your enrollment is confirmed and your course access is now active.
+				</p>
+			}
+		}
+		else if (conf is { Ok: true, Data: { } pending })
+		{
+			<div class="fs-1 text-warning mb-2">⏳</div>
+			<h2 class="h4 mb-2">Payment Processing</h2>
+			<p class="text-muted mb-3">
+				We are waiting for Stripe to finalize your payment for <strong>@pending.CourseTitle</strong>
+				(status: <strong>@pending.EnrollmentStatus</strong>).
+			</p>
+		}
+		else if (conf is { Ok: false })
+		{
+			<div class="fs-1 text-warning mb-2">!</div>
+			<h2 class="h4 mb-2">Verification Needed</h2>
+			<p class="text-muted mb-3">@(conf.Error ?? "Could not verify payment status automatically.")</p>
+		}
+		else
+		{
+			<div class="fs-1 text-success mb-2"><i class="bi bi-check-circle-fill"></i></div>
+			<h2 class="h4 mb-2">Payment Received</h2>
+			<p class="text-muted mb-3">
+				Thank you! Log in as a student or check My Enrollments to view your course access.
+			</p>
+		}
 
-        <div class="d-flex justify-content-center flex-wrap gap-2">
-            @if (courseId.HasValue)
-            {
-                if (confirmed)
-                {
-                    <a asp-controller="Learning" asp-action="Course" asp-route-courseId="@courseId.Value" class="btn btn-brand">Start Learning</a>
-                }
-                <a asp-controller="Courses" asp-action="Details" asp-route-id="@courseId.Value" class="btn @(confirmed ? "btn-outline-primary" : "btn-brand")">Course Details</a>
-            }
-            @if (conf is { Ok: true, Data.Activated: false } && !string.IsNullOrWhiteSpace(Model.SessionId))
-            {
-                <a asp-controller="Payments" asp-action="Success" asp-route-session_id="@Model.SessionId" class="btn btn-outline-primary">Refresh Status</a>
-            }
-            @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Student"))
-            {
-                <a asp-controller="Enrollments" asp-action="Mine" class="btn btn-outline-secondary">My Enrollments</a>
-            }
-            else
-            {
-                <a asp-controller="Courses" asp-action="Index" class="btn btn-primary">Browse Courses</a>
-            }
-        </div>
-    </div>
+		<div class="d-flex justify-content-center flex-wrap gap-2">
+			@if (courseId.HasValue)
+			{
+				if (confirmed)
+				{
+					<a asp-controller="Learning" asp-action="Course" asp-route-courseId="@courseId.Value" class="btn btn-brand">Start Learning</a>
+				}
+				<a asp-controller="Courses" asp-action="Details" asp-route-id="@courseId.Value" class="btn @(confirmed ? "btn-outline-primary" : "btn-brand")">Course Details</a>
+			}
+			@if (conf is { Ok: true, Data.Activated: false } && !string.IsNullOrWhiteSpace(Model.SessionId))
+			{
+				<a asp-controller="Payments" asp-action="Success" asp-route-session_id="@Model.SessionId" class="btn btn-outline-primary">Refresh Status</a>
+			}
+			@if (User.Identity?.IsAuthenticated == true && User.IsInRole("Student"))
+			{
+				<a asp-controller="Enrollments" asp-action="Mine" class="btn btn-outline-secondary">My Enrollments</a>
+			}
+			else
+			{
+				<a asp-controller="Courses" asp-action="Index" class="btn btn-primary">Browse Courses</a>
+			}
+		</div>
+	</div>
 </div>

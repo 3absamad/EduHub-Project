@@ -66,9 +66,12 @@ public class Program
 
         if (!app.Environment.IsDevelopment())
         {
-            app.UseExceptionHandler("/Home/Error");
+            app.UseExceptionHandler("/Home/ServerError");
             app.UseHsts();
         }
+
+        // 404 / 403 / 5xx without a body -> friendly pages (re-executed, so the URL does not change)
+        app.UseStatusCodePagesWithReExecute("/Home/StatusCodePage", "?code={0}");
 
         app.UseHttpsRedirection();
         app.UseRouting();
