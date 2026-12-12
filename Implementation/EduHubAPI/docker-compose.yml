@@ -1,0 +1,63 @@
+# Run everything:   docker compose up --build
+# Web:      http://localhost:8081      API (Swagger): http://localhost:8082/swagger
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}
+    volumes:
+      - db-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Server=db;Database=EduHubDB;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      Jwt__Key: ${JWT_KEY:?Set JWT_KEY (32+ characters) in .env}
+      Ai__ApiKey: ${AI_API_KEY:-}
+      Ai__Provider: ${AI_PROVIDER:-Gemini}
+      Ai__Model: ${AI_MODEL:-gemini-3.5-flash-lite}
+      Ai__BaseUrl: ${AI_BASE_URL:-}
+      Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Seed__AdminEmail: ${ADMIN_EMAIL:-admin@eduhub.local}
+      Seed__AdminPassword: ${ADMIN_PASSWORD:-Admin@12345}
+      # Azure video storage is OFF for now (empty = video upload/playback gives a clear error instead of hanging)
+      Azure__Blob__ConnectionString: ""
+      RateLimiting__AuthPermitLimit: "60"
+    ports:
+      - "8082:8080"
+    volumes:
+      - api-files:/app/Certificates
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    depends_on:
+      - api
+    environment:
+      Api__BaseUrl: http://api:8080
+      Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Web__UseHttpsRedirection: "false"
+      DataProtection__KeysPath: /keys
+    ports:
+      - "8081:8080"
+    volumes:
+      - web-keys:/keys
+
+volumes:
+  db-data:
+  api-files:
+  web-keys:
