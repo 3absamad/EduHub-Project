@@ -1,112 +1,112 @@
-﻿@model EduHub.Web.Services.ApiResult<EduHub.Web.Services.Paged<EduHub.Web.Services.AdminUser>>
+@model EduHub.Web.Services.ApiResult<EduHub.Web.Services.Paged<EduHub.Web.Services.AdminUser>>
 @{
-    ViewData["Title"] = "Manage Users";
+	ViewData["Title"] = "Manage Users";
 }
 
 <div class="page-head">
-    <h2>Manage users</h2>
-    <p class="text-muted mb-0">Search, filter, and activate or deactivate platform accounts.</p>
+	<h2>Manage users</h2>
+	<p class="text-muted mb-0">Search, filter, and activate or deactivate platform accounts.</p>
 </div>
 
 <form method="get" class="row g-2 mb-3">
-    <div class="col-auto">
-        <input type="text" name="search" value="@Context.Request.Query["search"]" class="form-control" placeholder="Search by name or email" />
-    </div>
-    <div class="col-auto">
-        <select name="role" class="form-select">
-            <option value="">All roles</option>
-            @foreach (var r in new[] { "Student", "Instructor", "Admin" })
-            {
-                <option value="@r" selected="@(Context.Request.Query["role"] == r)">@r</option>
-            }
-        </select>
-    </div>
-    <div class="col-auto">
-        <select name="isActive" class="form-select">
-            <option value="">Any status</option>
-            <option value="true" selected="@(Context.Request.Query["isActive"] == "true")">Active</option>
-            <option value="false" selected="@(Context.Request.Query["isActive"] == "false")">Inactive</option>
-        </select>
-    </div>
-    <div class="col-auto">
-        <button type="submit" class="btn btn-brand">Filter</button>
-    </div>
+	<div class="col-auto">
+		<input type="text" name="search" value="@Context.Request.Query["search"]" class="form-control" placeholder="Search by name or email" />
+	</div>
+	<div class="col-auto">
+		<select name="role" class="form-select">
+			<option value="">All roles</option>
+			@foreach (var r in new[] { "Student", "Instructor", "Admin" })
+			{
+				<option value="@r" selected="@(Context.Request.Query["role"] == r)">@r</option>
+			}
+		</select>
+	</div>
+	<div class="col-auto">
+		<select name="isActive" class="form-select">
+			<option value="">Any status</option>
+			<option value="true" selected="@(Context.Request.Query["isActive"] == "true")">Active</option>
+			<option value="false" selected="@(Context.Request.Query["isActive"] == "false")">Inactive</option>
+		</select>
+	</div>
+	<div class="col-auto">
+		<button type="submit" class="btn btn-brand">Filter</button>
+	</div>
 </form>
 
 @if (!Model.Ok)
 {
-    <div class="alert alert-danger">@Model.Error</div>
+	<div class="alert alert-danger">@Model.Error</div>
 }
 else if (Model.Data!.Items.Count == 0)
 {
-    <div class="empty">
-        <div style="font-size:2.5rem">🔍</div>
-        <h5 class="mt-2">No users found</h5>
-        <p class="mb-0">Try a different search or filter.</p>
-    </div>
+	<div class="empty">
+		<div style="font-size:2.5rem"><i class="bi bi-search"></i></div>
+		<h5 class="mt-2">No users found</h5>
+		<p class="mb-0">Try a different search or filter.</p>
+	</div>
 }
 else
 {
-    <table class="table align-middle">
-        <thead>
-            <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Roles</th>
-                <th>Status</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var u in Model.Data.Items)
-            {
-                <tr>
-                    <td>@u.FullName</td>
-                    <td>@u.Email</td>
-                    <td>@string.Join(", ", u.Roles)</td>
-                    <td>
-                        @if (u.IsActive)
-                        {
-                            <span class="badge bg-success">Active</span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-secondary">Inactive</span>
-                        }
-                    </td>
-                    <td>
-                        <form asp-action="SetUserStatus" method="post" class="d-inline">
-                            <input type="hidden" name="id" value="@u.Id" />
-                            <input type="hidden" name="isActive" value="@(!u.IsActive)" />
-                            <input type="hidden" name="search" value="@Context.Request.Query["search"]" />
-                            <input type="hidden" name="role" value="@Context.Request.Query["role"]" />
-                            <button type="submit" class="btn btn-sm @(u.IsActive ? "btn-outline-danger" : "btn-outline-success")">
-                                @(u.IsActive ? "Deactivate" : "Activate")
-                            </button>
-                        </form>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+	<table class="table align-middle">
+		<thead>
+			<tr>
+				<th>Name</th>
+				<th>Email</th>
+				<th>Roles</th>
+				<th>Status</th>
+				<th></th>
+			</tr>
+		</thead>
+		<tbody>
+			@foreach (var u in Model.Data.Items)
+			{
+				<tr>
+					<td><a asp-action="UserDetails" asp-route-id="@u.Id" class="fw-semibold text-decoration-none">@u.FullName</a></td>
+					<td>@u.Email</td>
+					<td>@string.Join(", ", u.Roles)</td>
+					<td>
+						@if (u.IsActive)
+						{
+							<span class="badge bg-success">Active</span>
+						}
+						else
+						{
+							<span class="badge bg-secondary">Inactive</span>
+						}
+					</td>
+					<td>
+						<form asp-action="SetUserStatus" method="post" class="d-inline">
+							<input type="hidden" name="id" value="@u.Id" />
+							<input type="hidden" name="isActive" value="@(!u.IsActive)" />
+							<input type="hidden" name="search" value="@Context.Request.Query["search"]" />
+							<input type="hidden" name="role" value="@Context.Request.Query["role"]" />
+							<button type="submit" class="btn btn-sm @(u.IsActive ? "btn-outline-danger" : "btn-outline-success")">
+								@(u.IsActive ? "Deactivate" : "Activate")
+							</button>
+						</form>
+					</td>
+				</tr>
+			}
+		</tbody>
+	</table>
 
-    <nav class="d-flex justify-content-between">
-        @{
-            var page = Model.Data.Page;
-            var hasMore = page * Model.Data.PageSize < Model.Data.TotalCount;
-        }
-        @if (page > 1)
-        {
-            <a class="btn btn-ghost btn-sm" asp-action="Users" asp-route-page="@(page - 1)" asp-route-search="@Context.Request.Query["search"]" asp-route-role="@Context.Request.Query["role"]">&larr; Previous</a>
-        }
-        else
-        {
+	<nav class="d-flex justify-content-between">
+		@{
+			var page = Model.Data.Page;
+			var hasMore = page * Model.Data.PageSize < Model.Data.TotalCount;
+		}
+		@if (page > 1)
+		{
+			<a class="btn btn-ghost btn-sm" asp-action="Users" asp-route-page="@(page - 1)" asp-route-search="@Context.Request.Query["search"]" asp-route-role="@Context.Request.Query["role"]">&larr; Previous</a>
+		}
+		else
+		{
 
-            <span></span>
-        }
-        @if (hasMore)
-        {
-            <a class="btn btn-ghost btn-sm" asp-action="Users" asp-route-page="@(page + 1)" asp-route-search="@Context.Request.Query["search"]" asp-route-role="@Context.Request.Query["role"]">Next &rarr;</a>
-        }
-    </nav>
+			<span></span>
+		}
+		@if (hasMore)
+		{
+			<a class="btn btn-ghost btn-sm" asp-action="Users" asp-route-page="@(page + 1)" asp-route-search="@Context.Request.Query["search"]" asp-route-role="@Context.Request.Query["role"]">Next &rarr;</a>
+		}
+	</nav>
 }

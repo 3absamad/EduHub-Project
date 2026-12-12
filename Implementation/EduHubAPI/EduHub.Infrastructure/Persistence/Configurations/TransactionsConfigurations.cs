@@ -4,8 +4,10 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace EduHub.Infrastructure.Persistence.Configurations
 {
+    /// <summary>Configures the <see cref="Enrollment"/> entity mapping.</summary>
     public class EnrollmentConfiguration : IEntityTypeConfiguration<Enrollment>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<Enrollment> builder)
         {
             builder.HasKey(e => e.EnrollmentId);
@@ -26,8 +28,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="Payment"/> entity mapping.</summary>
     public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<Payment> builder)
         {
             builder.HasKey(p => p.PaymentId);
@@ -49,8 +53,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="Coupon"/> entity mapping.</summary>
     public class CouponConfiguration : IEntityTypeConfiguration<Coupon>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<Coupon> builder)
         {
             builder.HasKey(c => c.Id);
@@ -62,8 +68,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="StripeEvent"/> entity mapping.</summary>
     public class StripeEventConfiguration : IEntityTypeConfiguration<StripeEvent>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<StripeEvent> builder)
         {
             builder.HasKey(s => s.Id);
@@ -74,8 +82,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="Certificate"/> entity mapping.</summary>
     public class CertificateConfiguration : IEntityTypeConfiguration<Certificate>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<Certificate> builder)
         {
             builder.HasKey(c => c.CertificateId);
@@ -91,8 +101,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="Review"/> entity mapping.</summary>
     public class ReviewConfiguration : IEntityTypeConfiguration<Review>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<Review> builder)
         {
             builder.HasKey(r => r.ReviewId);
@@ -112,8 +124,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="DiscussionForum"/> entity mapping.</summary>
     public class DiscussionForumConfiguration : IEntityTypeConfiguration<DiscussionForum>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<DiscussionForum> builder)
         {
             builder.HasKey(f => f.ForumId);
@@ -126,8 +140,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="ForumPost"/> entity mapping.</summary>
     public class ForumPostConfiguration : IEntityTypeConfiguration<ForumPost>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<ForumPost> builder)
         {
             builder.HasKey(p => p.PostId);

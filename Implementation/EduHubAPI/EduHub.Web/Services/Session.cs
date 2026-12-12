@@ -1,12 +1,16 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace EduHub.Web.Services;
 
+/// <summary>Creates authentication principals and cookie properties.</summary>
 public static class Session
 {
+    /// <summary>Creates a claims principal from an authentication response.</summary>
+    /// <param name="a">The authentication response.</param>
+    /// <returns>The authenticated claims principal.</returns>
     public static ClaimsPrincipal Principal(AuthResponse a)
     {
         var claims = new List<Claim>
@@ -19,6 +23,9 @@ public static class Session
         return new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
     }
 
+    /// <summary>Creates authentication tokens from an authentication response.</summary>
+    /// <param name="a">The authentication response.</param>
+    /// <returns>The authentication tokens.</returns>
     public static AuthenticationToken[] Tokens(AuthResponse a) =>
     [
         new() { Name = "access_token", Value = a.Token },
@@ -26,6 +33,9 @@ public static class Session
         new() { Name = "expires_at", Value = DateTime.SpecifyKind(a.ExpiresAtUtc, DateTimeKind.Utc).ToString("o", CultureInfo.InvariantCulture) }
     ];
 
+    /// <summary>Creates persistent authentication properties.</summary>
+    /// <param name="a">The authentication response.</param>
+    /// <returns>The configured authentication properties.</returns>
     public static AuthenticationProperties Props(AuthResponse a)
     {
         var p = new AuthenticationProperties
@@ -38,9 +48,12 @@ public static class Session
     }
 }
 
-
+/// <summary>Refreshes or rejects an expired authentication cookie.</summary>
+/// <param name="api">The API client.</param>
 public sealed class AuthCookieEvents(ApiClient api) : CookieAuthenticationEvents
 {
+    /// <summary>Validates and refreshes the current authentication principal.</summary>
+    /// <param name="ctx">The cookie validation context.</param>
     public override async Task ValidatePrincipal(CookieValidatePrincipalContext ctx)
     {
         if (DateTime.TryParse(ctx.Properties.GetTokenValue("expires_at"), CultureInfo.InvariantCulture,

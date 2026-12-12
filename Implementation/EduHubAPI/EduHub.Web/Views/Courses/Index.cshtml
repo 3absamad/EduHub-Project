@@ -1,31 +1,104 @@
-﻿@model ApiResult<Paged<Course>>
+@model CoursesCatalogViewModel
 @{
-    ViewData["Title"] = "Courses";
+	ViewData["Title"] = "Courses";
 }
 
-<div class="page-head">
-    <h2>Explore courses</h2>
-    <p class="text-muted mb-0">Pick a course and start learning today.</p>
+<div class="page-head with-icon">
+	<span class="icon-tile lg"><i class="bi bi-compass-fill"></i></span>
+	<div class="grow">
+		<h2>Explore courses</h2>
+		<p class="text-muted mb-0">Pick a course and start learning today.</p>
+	</div>
 </div>
 
-@if (!Model.Ok)
+<form method="get" asp-action="Index" class="filter-bar p-3 mb-4">
+	<div class="row g-2 align-items-end">
+		<div class="col-md-3">
+			<label class="form-label"><i class="bi bi-search"></i> Search</label>
+			<input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Title or keyword..." />
+		</div>
+		<div class="col-md-2">
+			<label class="form-label"><i class="bi bi-grid-fill"></i> Category</label>
+			<select name="categoryId" class="form-select">
+				<option value="">All categories</option>
+				@foreach (var cat in Model.Categories)
+				{
+					<option value="@cat.Id" selected="@(Model.CategoryId == cat.Id)">@cat.Name</option>
+				}
+			</select>
+		</div>
+		<div class="col-md-2">
+			<label class="form-label"><i class="bi bi-bar-chart-fill"></i> Level</label>
+			<select name="level" class="form-select">
+				<option value="">All levels</option>
+				<option value="0" selected="@(Model.Level == 0)">Beginner</option>
+				<option value="1" selected="@(Model.Level == 1)">Intermediate</option>
+				<option value="2" selected="@(Model.Level == 2)">Advanced</option>
+			</select>
+		</div>
+		<div class="col-md-1">
+			<label class="form-label">Min $</label>
+			<input type="number" step="0.01" min="0" name="minPrice" value="@Model.MinPrice" class="form-control" />
+		</div>
+		<div class="col-md-1">
+			<label class="form-label">Max $</label>
+			<input type="number" step="0.01" min="0" name="maxPrice" value="@Model.MaxPrice" class="form-control" />
+		</div>
+		<div class="col-md-2">
+			<label class="form-label"><i class="bi bi-sort-down"></i> Sort by</label>
+			<select name="sortBy" class="form-select">
+				<option value="newest" selected="@(Model.SortBy is null or "newest")">Newest</option>
+				<option value="price_asc" selected="@(Model.SortBy == "price_asc")">Price: Low to High</option>
+				<option value="price_desc" selected="@(Model.SortBy == "price_desc")">Price: High to Low</option>
+				<option value="rating" selected="@(Model.SortBy == "rating")">Highest Rated</option>
+			</select>
+		</div>
+		<div class="col-md-1 d-grid">
+			<button type="submit" class="btn btn-brand" title="Apply filters"><i class="bi bi-funnel-fill"></i></button>
+		</div>
+	</div>
+</form>
+
+@if (!Model.Courses.Ok)
 {
-    <div class="alert alert-danger">@Model.Error</div>
+	<div class="alert alert-danger">@Model.Courses.Error</div>
 }
-else if (Model.Data!.Items.Count == 0)
+else if (Model.Courses.Data!.Items.Count == 0)
 {
-    <div class="empty">
-        <div style="font-size:2.5rem">📚</div>
-        <h5 class="mt-2">No courses yet</h5>
-        <p class="mb-0">Check back soon. New courses are published regularly.</p>
-    </div>
+	<div class="empty">
+		<div style="font-size:2.5rem"><i class="bi bi-journal-bookmark-fill"></i></div>
+		<h5 class="mt-2">No courses found</h5>
+		<p class="mb-0">Try adjusting your filters or check back soon.</p>
+	</div>
 }
 else
 {
-    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-4">
-        @foreach (var c in Model.Data.Items)
-        {
-            <div class="col"><partial name="_CourseCard" model="c" /></div>
-        }
-    </div>
+	<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-4">
+		@foreach (var c in Model.Courses.Data.Items)
+		{
+			<div class="col"><partial name="_CourseCard" model="c" /></div>
+		}
+	</div>
+
+	var totalPages = (int)Math.Ceiling(Model.Courses.Data.TotalCount / (double)Model.Courses.Data.PageSize);
+	if (totalPages > 1)
+	{
+		<nav aria-label="Course pages" class="d-flex justify-content-center mb-4">
+			<ul class="pagination">
+				@for (var p = 1; p <= totalPages; p++)
+				{
+					<li class="page-item @(p == Model.Page ? "active" : "")">
+						<a class="page-link" asp-action="Index"
+						   asp-route-search="@Model.Search"
+						   asp-route-categoryId="@Model.CategoryId"
+						   asp-route-level="@Model.Level"
+						   asp-route-minPrice="@Model.MinPrice"
+						   asp-route-maxPrice="@Model.MaxPrice"
+						   asp-route-sortBy="@Model.SortBy"
+						   asp-route-page="@p">@p</a>
+					</li>
+				}
+			</ul>
+		</nav>
+	}
 }

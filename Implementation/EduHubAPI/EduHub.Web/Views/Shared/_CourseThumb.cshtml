@@ -1,0 +1,27 @@
+@model EduHub.Web.Models.ThumbModel
+@{
+	// Coloured placeholder with a category icon. The real image is layered on top and removes itself
+	// when the URL is broken (instructors paste external URLs that often die), so the card never shows a broken image.
+	var hint = $"{Model.Category} {Model.Title}".ToLowerInvariant();
+	string Pick(params (string[] words, string icon)[] map)
+	{
+		foreach (var (words, icon) in map)
+			if (words.Any(hint.Contains)) return icon;
+		return new[] { "bi-lightbulb", "bi-journal-richtext", "bi-rocket-takeoff", "bi-puzzle", "bi-globe2" }[Model.Id % 5];
+	}
+	var icon = Pick(
+		(new[] { "program", "develop", "web", "code", "software", "api", "c#", ".net" }, "bi-code-slash"),
+		(new[] { "design", "art", "ui", "ux", "photo" }, "bi-palette"),
+		(new[] { "business", "market", "finance", "money", "account" }, "bi-graph-up-arrow"),
+		(new[] { "language", "english", "arabic", "french" }, "bi-translate"),
+		(new[] { "math", "statistic", "physics" }, "bi-calculator"),
+		(new[] { "data", "machine", "intelligence" }, "bi-cpu"),
+		(new[] { "music", "audio" }, "bi-music-note-beamed"));
+}
+<div class="thumb g@(Model.Id % 5) @Model.CssClass">
+	<i class="bi @icon thumb-icon" aria-hidden="true"></i>
+	@if (!string.IsNullOrWhiteSpace(Model.Url))
+	{
+		<img src="@Model.Url" alt="@Model.Title" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />
+	}
+</div>

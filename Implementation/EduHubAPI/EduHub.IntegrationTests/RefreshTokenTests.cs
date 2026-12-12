@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace EduHub.IntegrationTests;
 
-/// Advanced refresh-token scenarios that need direct database access.
+/// <summary>Advanced refresh-token scenarios that require direct database verification.</summary>
 public sealed class RefreshTokenTests(AppFactory factory) : IClassFixture<AppFactory>
 {
     private const string Password = "Passw0rd123";
@@ -42,6 +42,7 @@ public sealed class RefreshTokenTests(AppFactory factory) : IClassFixture<AppFac
         await action(scope.ServiceProvider.GetRequiredService<AppDbContext>());
     }
 
+    /// <summary>Verifies an empty refresh request returns 400 Bad Request.</summary>
     [Fact]
     public async Task Missing_token_is_400()
     {
@@ -49,10 +50,12 @@ public sealed class RefreshTokenTests(AppFactory factory) : IClassFixture<AppFac
         res.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
+    /// <summary>Verifies an unrecognized refresh token returns 401 Unauthorized.</summary>
     [Fact]
     public async Task Unknown_token_is_401() =>
         (await Refresh("definitely-not-a-real-token")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
+    /// <summary>Verifies an expired refresh token returns 401 Unauthorized.</summary>
     [Fact]
     public async Task Expired_refresh_token_is_401()
     {
@@ -64,6 +67,7 @@ public sealed class RefreshTokenTests(AppFactory factory) : IClassFixture<AppFac
         (await Refresh(auth.RefreshToken)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    /// <summary>Verifies logout revokes only the logged-out device's refresh token.</summary>
     [Fact]
     public async Task Logout_ends_only_that_session()
     {
@@ -77,6 +81,7 @@ public sealed class RefreshTokenTests(AppFactory factory) : IClassFixture<AppFac
         (await Refresh(phone.RefreshToken)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    /// <summary>Verifies replaying a logged-out refresh token revokes all remaining sessions for that user.</summary>
     [Fact]
     public async Task Replaying_a_logged_out_token_revokes_all_other_sessions()
     {
@@ -89,6 +94,7 @@ public sealed class RefreshTokenTests(AppFactory factory) : IClassFixture<AppFac
         (await Refresh(laptop.RefreshToken)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    /// <summary>Verifies disabled users receive 403 Forbidden when refreshing tokens.</summary>
     [Fact]
     public async Task Disabled_user_cannot_refresh_403()
     {
@@ -99,6 +105,7 @@ public sealed class RefreshTokenTests(AppFactory factory) : IClassFixture<AppFac
         (await Refresh(auth.RefreshToken)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
+    /// <summary>Verifies refresh tokens are stored as SHA-256 hashes rather than plain text.</summary>
     [Fact]
     public async Task Refresh_token_is_stored_hashed_never_in_plain_text()
     {
@@ -112,6 +119,7 @@ public sealed class RefreshTokenTests(AppFactory factory) : IClassFixture<AppFac
         });
     }
 
+    /// <summary>Verifies token rotation marks the prior token as revoked in the database.</summary>
     [Fact]
     public async Task Rotation_marks_the_old_token_revoked_in_the_database()
     {

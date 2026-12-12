@@ -1,4 +1,4 @@
-﻿using EduHub.Application.Abstractions;
+using EduHub.Application.Abstractions;
 using EduHub.Application.Announcements;
 using EduHub.Domain.Entities.CourseManagment;
 using EduHub.Infrastructure.Persistence;
@@ -14,6 +14,9 @@ public class AnnouncementService : IAnnouncementService
     private readonly AppDbContext _db;
     private readonly INotificationService _notifications;
 
+    /// <summary>Initializes the announcement service.</summary>
+    /// <param name="db">The application database context.</param>
+    /// <param name="notifications">The notification service.</param>
     public AnnouncementService(AppDbContext db, INotificationService notifications)
     {
         _db = db;

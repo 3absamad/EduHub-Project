@@ -11,19 +11,32 @@ namespace EduHub.Infrastructure.Services.P2;
 /// </summary>
 public sealed class AzureBlobStorage : IBlobStorage
 {
-    private readonly BlobContainerClient _container;
-    private readonly string _connectionString;
+    // Keep the emulator-compatible API version explicit. Newer Azure SDK versions
+    // can otherwise send an API version that the installed Azurite does not know.
+    private static readonly BlobClientOptions ClientOptions =
+        new(BlobClientOptions.ServiceVersion.V2021_12_02);
+
+    // Created on first use, NOT in the constructor: this service is injected into course endpoints too,
+    // so connecting eagerly made GET /api/courses fail whenever Azurite / Azure was not running.
+    private readonly Lazy<BlobContainerClient> _lazyContainer;
+    private BlobContainerClient _container => _lazyContainer.Value;
 
     /// <summary>
-    /// Initializes the configured private blob container.
+    /// Prepares the configured private blob container (connects on first video operation).
     /// </summary>
     public AzureBlobStorage(IOptions<BlobOptions> options)
     {
-        _connectionString = options.Value.ConnectionString;
-        if (string.IsNullOrWhiteSpace(_connectionString))
-            throw new InvalidOperationException("Azure Blob Storage connection string is not configured.");
-        _container = new BlobContainerClient(_connectionString, options.Value.Container);
-        _container.CreateIfNotExists(PublicAccessType.None);
+        var connectionString = options.Value.ConnectionString;
+        var containerName = options.Value.Container;
+        _lazyContainer = new Lazy<BlobContainerClient>(() =>
+        {
+            if (string.IsNullOrWhiteSpace(connectionString))
+                throw new InvalidOperationException(
+                    "Azure Blob Storage connection string is not configured (Azure:Blob:ConnectionString).");
+            var container = new BlobContainerClient(connectionString, containerName, ClientOptions);
+            container.CreateIfNotExists(PublicAccessType.None);
+            return container;
+        }, LazyThreadSafetyMode.ExecutionAndPublication);
     }
 
     /// <summary>

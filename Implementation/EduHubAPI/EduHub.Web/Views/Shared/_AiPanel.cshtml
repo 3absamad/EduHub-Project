@@ -1,46 +1,107 @@
-﻿@model EduHub.Web.Models.AiPanelModel
+@model EduHub.Web.Models.AiPanelModel
 <section class="ai-panel" data-course="@Model.CourseId" data-lesson="@Model.LessonId">
-    <h3>AI study helper <small>(AI-generated)</small></h3>
-    @if (Model.LessonId is not null)
-    {
-        <button type="button" class="btn btn-ghost" id="ai-sum">Summarize this lesson</button>
-        <div id="ai-sum-out" hidden></div>
-    }
-    <form id="ai-form" class="d-flex gap-2 mt-2">
-        <input class="form-control" name="q" maxlength="1000" placeholder="Ask about this course…" autocomplete="off" />
-        <button class="btn btn-brand" type="submit">Ask</button>
-    </form>
-    <div id="ai-out" hidden></div>
+	<div class="d-flex align-items-center gap-2 mb-2">
+		<span class="ai-badge"><i class="bi bi-stars" aria-hidden="true"></i></span>
+		<h3 class="h6 fw-bold mb-0">AI study helper</h3>
+		<span class="text-muted small">(AI-generated)</span>
+		<span id="ai-usage" class="ms-auto small text-muted" hidden></span>
+	</div>
+
+	@if (Model.LessonId is not null)
+	{
+		<button type="button" class="btn btn-ghost btn-sm" id="ai-sum">
+			<i class="bi bi-card-text"></i> Summarize this lesson
+		</button>
+		<div id="ai-sum-out" class="ai-answer mt-2" hidden></div>
+	}
+
+	<div id="ai-log" class="ai-log" aria-live="polite"></div>
+
+	<form id="ai-form" class="d-flex gap-2 mt-2">
+		<input class="form-control" name="q" maxlength="1000" placeholder="Ask about this course…" autocomplete="off" aria-label="Your question" />
+		<button class="btn btn-brand" type="submit" id="ai-send"><i class="bi bi-send-fill"></i> Ask</button>
+	</form>
+	<div class="form-text">Answers come only from this course's lessons. Rephrase using words from the lesson if nothing is found.</div>
 </section>
 <script>
-    (function () {
-        const root = document.querySelector('.ai-panel');
-        const post = async (url, data) => {
-            const res = await fetch(url, { method: 'POST', body: new URLSearchParams(data) });
-            if (res.redirected) return { ok: false, error: 'Please log in first.' };
-            try { return await res.json(); } catch { return { ok: false, error: 'Unexpected response.' }; }
-        };
-        const show = (box, ...nodes) => { box.hidden = false; box.replaceChildren(...nodes); };
-        const p = t => Object.assign(document.createElement('p'), { textContent: t });
+	(function() {
+		const root = document.querySelector('.ai-panel');
+		const log = document.getElementById('ai-log'), form = document.getElementById('ai-form');
+		const sendBtn = document.getElementById('ai-send'), sumBtn = document.getElementById('ai-sum');
+		const usage = document.getElementById('ai-usage');
 
-        document.getElementById('ai-sum')?.addEventListener('click', async () => {
-            const box = document.getElementById('ai-sum-out');
-            const r = await post('/Ai/Summary', { lessonId: root.dataset.lesson });
-            if (!r.ok) return show(box, p(r.error || 'Something went wrong.'));
-            const ul = document.createElement('ul');
-            r.data.keyPoints.forEach(k => ul.append(Object.assign(document.createElement('li'), { textContent: k })));
-            show(box, p(r.data.summary), ul);
-        });
+		const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' });
+		const busy = (btn, on) => { btn.disabled = on; btn.classList.toggle('is-loading', on); };
 
-        document.getElementById('ai-form').addEventListener('submit', async e => {
-            e.preventDefault();
-            const q = e.target.q.value.trim(), box = document.getElementById('ai-out');
-            if (!q) return;
-            const r = await post('/Ai/Ask', { courseId: root.dataset.course, question: q });
-            if (!r.ok) return show(box, p(r.error || 'Something went wrong.'));
-            const nodes = [p(r.data.answer)];
-            if (r.data.sources.length) nodes.push(p('Sources: ' + [...new Set(r.data.sources.map(s => s.title))].join(', ')));
-            show(box, ...nodes);
-        });
-    })();
+		// POST helper: never throws, always returns { ok, data, error }
+		const call = async (url, data) => {
+			const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 60000);
+			try {
+				const res = await fetch(url, { method: 'POST', body: new URLSearchParams(data), signal: ctl.signal });
+				if (res.redirected) return { ok: false, error: 'Please log in first.' };
+				return await res.json();
+			} catch (e) {
+				return { ok: false, error: e.name === 'AbortError' ? 'That took too long. Please try again.' : 'Could not reach the server.' };
+			} finally { clearTimeout(timer); }
+		};
+
+		const refreshUsage = async () => {
+			try {
+				const res = await fetch('/Ai/Usage');
+				if (res.redirected) return;
+				const r = await res.json();
+				if (!r.ok) return;
+				usage.hidden = false;
+				usage.textContent = r.data.remaining + ' of ' + r.data.limit + ' AI requests left today';
+				usage.classList.toggle('text-danger', r.data.remaining === 0);
+			} catch { }
+		};
+
+		sumBtn?.addEventListener('click', async () => {
+			const box = document.getElementById('ai-sum-out');
+			busy(sumBtn, true);
+			box.hidden = false; box.replaceChildren(el('p', 'text-muted mb-0', 'Summarizing…'));
+			const r = await call('/Ai/Summary', { lessonId: root.dataset.lesson });
+			busy(sumBtn, false);
+			if (!r.ok) { box.className = 'ai-answer ai-error mt-2'; return box.replaceChildren(el('p', 'mb-0', r.error || 'Something went wrong.')); }
+			box.className = 'ai-answer mt-2';
+			const ul = el('ul', 'mb-0');
+			r.data.keyPoints.forEach(k => ul.append(el('li', '', k)));
+			box.replaceChildren(el('p', '', r.data.summary), ul);
+			refreshUsage();
+		});
+
+		form.addEventListener('submit', async e => {
+			e.preventDefault();
+			const q = form.q.value.trim();
+			if (!q) return;
+			form.q.value = '';
+			log.append(el('div', 'ai-q', q));
+			const pending = el('div', 'ai-answer text-muted', 'Thinking…');
+			log.append(pending);
+			busy(sendBtn, true);
+
+			const r = await call('/Ai/Ask', { courseId: root.dataset.course, question: q });
+			busy(sendBtn, false);
+
+			if (!r.ok) {
+				pending.className = 'ai-answer ai-error';
+				pending.textContent = r.error || 'Something went wrong.';
+			} else {
+				pending.className = 'ai-answer' + (r.data.grounded ? '' : ' ai-ungrounded');
+				pending.replaceChildren(el('p', 'mb-1', r.data.answer));
+				if (r.data.sources.length) {
+					const row = el('div', 'ai-sources');
+					[...new Set(r.data.sources.map(s => s.title))].forEach(t => row.append(el('span', 'chip', t)));
+					pending.append(row);
+				}
+				if (r.data.isAiGenerated === false)
+					pending.append(el('div', 'small text-muted mt-1', 'The AI model was unavailable, so this is taken directly from the lessons.'));
+			}
+			pending.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+			refreshUsage();
+		});
+
+		refreshUsage();
+	})();
 </script>

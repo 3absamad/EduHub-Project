@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace EduHubAPI.Controllers;
 
 /// <summary>Endpoints for managing lessons within course sections.</summary>
+/// <param name="lessonService">The lesson service.</param>
 [ApiController]
 [Route("api")]
 [Authorize(Roles = $"{Roles.Instructor},{Roles.Admin}")]

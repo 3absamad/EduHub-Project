@@ -1,4 +1,4 @@
-﻿using EduHub.Application.Services;
+using EduHub.Application.Services;
 using EduHubAPI.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,6 +16,8 @@ public class AdminUsersController : ControllerBase
 {
     private readonly IAdminUserService _users;
 
+    /// <summary>Initializes a new instance of the controller.</summary>
+    /// <param name="users">The administrative user service.</param>
     public AdminUsersController(IAdminUserService users)
     {
         _users = users;

@@ -7,6 +7,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EduHub.UnitTests.Services;
 
+/// <summary>
+/// Unit tests for <see cref="AdminUserService"/> user search and status management behavior.
+/// </summary>
 public class AdminUserServiceTests
 {
     private static async Task<(User user, Role role)> CreateUserWithRoleAsync(
@@ -34,6 +37,9 @@ public class AdminUserServiceTests
         return (user, role);
     }
 
+    /// <summary>
+    /// Verifies that user search correctly filters results by active status.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_FiltersByIsActive()
     {
@@ -52,6 +58,9 @@ public class AdminUserServiceTests
         result.Items[0].Email.Should().Be("active@test.com");
     }
 
+    /// <summary>
+    /// Verifies that user search correctly filters results by assigned role.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_FiltersByRole()
     {
@@ -70,6 +79,9 @@ public class AdminUserServiceTests
         result.Items[0].Email.Should().Be("instructor@test.com");
     }
 
+    /// <summary>
+    /// Verifies that an administrator cannot disable their own account.
+    /// </summary>
     [Fact]
     public async Task SetStatusAsync_DisablingSelf_ReturnsConflict()
     {
@@ -87,6 +99,9 @@ public class AdminUserServiceTests
         result.Type.Should().Be(ErrorType.Conflict);
     }
 
+    /// <summary>
+    /// Verifies that disabling the last active administrator returns a conflict error.
+    /// </summary>
     [Fact]
     public async Task SetStatusAsync_DisablingLastActiveAdmin_ReturnsConflict()
     {
@@ -105,6 +120,9 @@ public class AdminUserServiceTests
         result.Type.Should().Be(ErrorType.Conflict);
     }
 
+    /// <summary>
+    /// Verifies that disabling a user revokes all of their active refresh tokens.
+    /// </summary>
     [Fact]
     public async Task SetStatusAsync_DisablingUser_RevokesRefreshTokens()
     {
@@ -132,6 +150,9 @@ public class AdminUserServiceTests
         token.RevokedAt.Should().NotBeNull();
     }
 
+    /// <summary>
+    /// Verifies that updating status for a missing user returns a not-found error.
+    /// </summary>
     [Fact]
     public async Task SetStatusAsync_UserNotFound_ReturnsNotFound()
     {

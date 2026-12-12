@@ -9,6 +9,10 @@ namespace EduHub.UnitTests.TestHelpers;
 /// </summary>
 public static class RoleSeeder
 {
+    /// <summary>
+    /// Seeds the default <c>Student</c>, <c>Instructor</c>, and <c>Admin</c> roles when none exist.
+    /// </summary>
+    /// <param name="db">The test database context to populate.</param>
     public static void EnsureRoles(AppDbContext db)
     {
         if (db.Roles.Any())

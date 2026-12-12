@@ -4,6 +4,10 @@ using EduHub.Domain.Enums;
 namespace EduHub.Infrastructure.Services;
 
 /// <summary>Result of validating a coupon and computing discounted pricing.</summary>
+/// <param name="Valid">Whether the coupon was valid.</param>
+/// <param name="Reason">The validation failure reason, if invalid.</param>
+/// <param name="DiscountAmount">The calculated discount amount.</param>
+/// <param name="FinalPrice">The resulting price.</param>
 public sealed record PriceCalculationResult(
     bool Valid,
     string? Reason,
@@ -14,6 +18,11 @@ public sealed record PriceCalculationResult(
 public static class PricingCalculator
 {
     /// <summary>Validates a coupon against a course and computes the discount and final price.</summary>
+    /// <param name="originalPrice">The original course price.</param>
+    /// <param name="coupon">The coupon to validate.</param>
+    /// <param name="courseId">The course identifier.</param>
+    /// <param name="utcNow">The current UTC time used for expiration checks.</param>
+    /// <returns>The validation and pricing result.</returns>
     public static PriceCalculationResult Calculate(decimal originalPrice, Coupon? coupon, int courseId, DateTime utcNow)
     {
         if (originalPrice < 0)

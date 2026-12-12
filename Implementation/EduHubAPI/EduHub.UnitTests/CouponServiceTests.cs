@@ -14,12 +14,18 @@ using UnitOfWork = EduHub.Infrastructure.Persistence.Repositories.UnitOfWork;
 
 namespace EduHub.UnitTests;
 
+/// <summary>
+/// Unit tests for <see cref="CouponService"/> covering creation, validation, and soft deletion.
+/// </summary>
 public sealed class CouponServiceTests : IDisposable
 {
     private readonly SqliteConnection _conn = new("DataSource=:memory:");
     private readonly AppDbContext _db;
     private readonly CouponService _sut;
 
+    /// <summary>
+    /// Initializes an in-memory SQLite database and configures the coupon service under test.
+    /// </summary>
     public CouponServiceTests()
     {
         _conn.Open();
@@ -28,6 +34,9 @@ public sealed class CouponServiceTests : IDisposable
         _sut = new CouponService(new UnitOfWork(_db));
     }
 
+    /// <summary>
+    /// Verifies that coupon codes are normalized to uppercase and duplicate codes return a conflict error.
+    /// </summary>
     [Fact]
     public async Task CreateAsync_NormalizesCodeToUppercase_AndRejectsDuplicatesWithConflict()
     {
@@ -40,6 +49,9 @@ public sealed class CouponServiceTests : IDisposable
         duplicate.Type.Should().Be(ErrorType.Conflict);
     }
 
+    /// <summary>
+    /// Verifies that valid coupons return the discounted price while expired coupons are reported as invalid.
+    /// </summary>
     [Fact]
     public async Task ValidateAsync_ReturnsDiscountedPriceForValidCoupon_AndInvalidForExpired()
     {
@@ -84,6 +96,9 @@ public sealed class CouponServiceTests : IDisposable
         expired.Value.FinalPrice.Should().Be(200m);
     }
 
+    /// <summary>
+    /// Verifies that deleting a coupon soft-deletes it by setting <c>IsActive</c> to <see langword="false"/>.
+    /// </summary>
     [Fact]
     public async Task DeleteAsync_SoftDeletesCouponBySettingIsActiveFalse()
     {
@@ -95,6 +110,9 @@ public sealed class CouponServiceTests : IDisposable
         entity.IsActive.Should().BeFalse();
     }
 
+    /// <summary>
+    /// Disposes the test database context and underlying SQLite connection.
+    /// </summary>
     public void Dispose()
     {
         _db.Dispose();

@@ -12,6 +12,10 @@ using Microsoft.EntityFrameworkCore;
 namespace EduHub.Infrastructure.Services;
 
 /// <summary>Unit-of-Work backed implementation of <see cref="ICourseService"/>.</summary>
+/// <param name="unitOfWork">The unit-of-work instance.</param>
+/// <param name="currentUser">The current-user service.</param>
+/// <param name="blobStorage">The blob storage service.</param>
+/// <param name="enrollmentAccess">The enrollment access service.</param>
 public sealed class CourseService(IUnitOfWork unitOfWork, ICurrentUserService currentUser, IBlobStorage blobStorage, IEnrollmentAccess enrollmentAccess) : ICourseService
 {
     /// <inheritdoc />

@@ -4,8 +4,10 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace EduHub.Infrastructure.Persistence.Configurations
 {
+    /// <summary>Configures the <see cref="Category"/> entity mapping.</summary>
     public class CategoryConfiguration : IEntityTypeConfiguration<Category>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<Category> builder)
         {
             builder.HasKey(c => c.Id);
@@ -15,8 +17,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="SubCategory"/> entity mapping.</summary>
     public class SubCategoryConfiguration : IEntityTypeConfiguration<SubCategory>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<SubCategory> builder)
         {
             builder.HasKey(sc => sc.Id);
@@ -29,8 +33,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="Course"/> entity mapping.</summary>
     public class CourseConfiguration : IEntityTypeConfiguration<Course>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<Course> builder)
         {
             builder.HasKey(c => c.Id);
@@ -60,8 +66,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="CourseTag"/> entity mapping.</summary>
     public class CourseTagConfiguration : IEntityTypeConfiguration<CourseTag>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<CourseTag> builder)
         {
             builder.HasKey(t => t.TagId);
@@ -74,8 +82,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="Module"/> entity mapping.</summary>
     public class ModuleConfiguration : IEntityTypeConfiguration<Module>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<Module> builder)
         {
             builder.HasKey(m => m.Id);
@@ -88,8 +98,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="Lesson"/> entity mapping.</summary>
     public class LessonConfiguration : IEntityTypeConfiguration<Lesson>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<Lesson> builder)
         {
             builder.HasKey(l => l.Id);
@@ -104,8 +116,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="Material"/> entity mapping.</summary>
     public class MaterialConfiguration : IEntityTypeConfiguration<Material>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<Material> builder)
         {
             builder.HasKey(m => m.Id);
@@ -119,8 +133,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="LessonSummary"/> entity mapping.</summary>
     public class LessonSummaryConfiguration : IEntityTypeConfiguration<LessonSummary>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<LessonSummary> builder)
         {
             builder.HasKey(ls => ls.Id);
@@ -132,8 +148,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="LessonSummaryKeyPoint"/> entity mapping.</summary>
     public class LessonSummaryKeyPointConfiguration : IEntityTypeConfiguration<LessonSummaryKeyPoint>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<LessonSummaryKeyPoint> builder)
         {
             builder.HasKey(kp => kp.Id);
@@ -146,8 +164,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="LessonProgress"/> entity mapping.</summary>
     public class LessonProgressConfiguration : IEntityTypeConfiguration<LessonProgress>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<LessonProgress> builder)
         {
             builder.HasKey(lp => lp.Id);
@@ -165,8 +185,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="Bookmark"/> entity mapping.</summary>
     public class BookmarkConfiguration : IEntityTypeConfiguration<Bookmark>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<Bookmark> builder)
         {
             builder.HasKey(b => b.Id);
@@ -184,8 +206,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="Note"/> entity mapping.</summary>
     public class NoteConfiguration : IEntityTypeConfiguration<Note>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<Note> builder)
         {
             builder.HasKey(n => n.Id);
@@ -203,8 +227,10 @@ namespace EduHub.Infrastructure.Persistence.Configurations
         }
     }
 
+    /// <summary>Configures the <see cref="Announcement"/> entity mapping.</summary>
     public class AnnouncementConfiguration : IEntityTypeConfiguration<Announcement>
     {
+        /// <inheritdoc />
         public void Configure(EntityTypeBuilder<Announcement> builder)
         {
             builder.HasKey(a => a.Id);

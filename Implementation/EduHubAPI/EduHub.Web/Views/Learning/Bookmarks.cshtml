@@ -1,0 +1,55 @@
+@model BookmarksViewModel
+@{
+	ViewData["Title"] = "My Bookmarks";
+}
+
+<div class="page-head d-flex justify-content-between align-items-center flex-wrap gap-2">
+	<div>
+		<h2>My Bookmarks</h2>
+		<p class="text-muted mb-0">Quickly jump back to lessons you saved.</p>
+	</div>
+	<a asp-controller="Enrollments" asp-action="Mine" class="btn btn-outline-secondary btn-sm">My Enrollments</a>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+	<div class="alert alert-danger">@Model.Error</div>
+}
+else if (Model.Items.Count == 0)
+{
+	<div class="empty">
+		<div style="font-size:2.5rem"><i class="bi bi-bookmarks-fill"></i></div>
+		<h5 class="mt-2">No bookmarks yet</h5>
+		<p class="mb-3">Bookmark lessons while studying to revisit them easily.</p>
+		<a asp-controller="Enrollments" asp-action="Mine" class="btn btn-brand">Go to My Courses</a>
+	</div>
+}
+else
+{
+	<div class="list-group shadow-sm">
+		@foreach (var item in Model.Items)
+		{
+			<div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
+				<div>
+					<div class="fw-bold">@item.LessonTitle</div>
+					@if (!string.IsNullOrWhiteSpace(item.CourseTitle))
+					{
+						<div class="small text-muted">@item.CourseTitle</div>
+					}
+					<small class="text-muted">Saved @item.CreatedAt.ToLocalTime().ToString("g")</small>
+				</div>
+				<div class="d-flex gap-2">
+					@if (item.CourseId.HasValue)
+					{
+						<a asp-action="Course" asp-route-courseId="@item.CourseId.Value" asp-route-lessonId="@item.LessonId" class="btn btn-sm btn-brand">Open Lesson</a>
+					}
+					<form asp-action="DeleteBookmark" method="post" class="d-inline">
+						@Html.AntiForgeryToken()
+						<input type="hidden" name="id" value="@item.BookmarkId" />
+						<button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+					</form>
+				</div>
+			</div>
+		}
+	</div>
+}

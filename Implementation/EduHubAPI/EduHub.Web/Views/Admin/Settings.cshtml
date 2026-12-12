@@ -1,50 +1,50 @@
-﻿@model EduHub.Web.Services.ApiResult<System.Collections.Generic.List<EduHub.Web.Services.PlatformSetting>>
+@model EduHub.Web.Services.ApiResult<System.Collections.Generic.List<EduHub.Web.Services.PlatformSetting>>
 @{
-    ViewData["Title"] = "Platform Settings";
+	ViewData["Title"] = "Platform Settings";
 }
 
 <div class="page-head">
-    <h2>Platform settings</h2>
-    <p class="text-muted mb-0">Update platform-wide configuration values.</p>
+	<h2>Platform settings</h2>
+	<p class="text-muted mb-0">Update platform-wide configuration values.</p>
 </div>
 
 @if (!Model.Ok)
 {
-    <div class="alert alert-danger">@Model.Error</div>
+	<div class="alert alert-danger">@Model.Error</div>
 }
 else if (Model.Data!.Count == 0)
 {
-    <div class="empty">
-        <div style="font-size:2.5rem">⚙️</div>
-        <h5 class="mt-2">No settings found</h5>
-    </div>
+	<div class="empty">
+		<div style="font-size:2.5rem"><i class="bi bi-gear-fill"></i></div>
+		<h5 class="mt-2">No settings found</h5>
+	</div>
 }
 else
 {
-    <table class="table align-middle">
-        <thead>
-            <tr>
-                <th>Key</th>
-                <th>Description</th>
-                <th>Value</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var s in Model.Data)
-            {
-                <tr>
-                    <td><code>@s.Key</code></td>
-                    <td class="text-muted">@s.Description</td>
-                    <td style="min-width:160px">
-                        <form asp-action="UpdateSetting" method="post" class="d-flex gap-2">
-                            <input type="hidden" name="key" value="@s.Key" />
-                            <input type="text" name="value" value="@s.Value" class="form-control form-control-sm" />
-                            <button type="submit" class="btn btn-sm btn-brand">Save</button>
-                        </form>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+	<table class="table align-middle">
+		<thead>
+			<tr>
+				<th>Key</th>
+				<th>Description</th>
+				<th>Value</th>
+				<th></th>
+			</tr>
+		</thead>
+		<tbody>
+			@foreach (var s in Model.Data)
+			{
+				<tr>
+					<td><code>@s.Key</code></td>
+					<td class="text-muted">@s.Description</td>
+					<td style="min-width:160px">
+						<form asp-action="UpdateSetting" method="post" class="d-flex gap-2">
+							<input type="hidden" name="key" value="@s.Key" />
+							<input type="text" name="value" value="@s.Value" class="form-control form-control-sm" />
+							<button type="submit" class="btn btn-sm btn-brand">Save</button>
+						</form>
+					</td>
+				</tr>
+			}
+		</tbody>
+	</table>
 }

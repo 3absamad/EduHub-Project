@@ -5,6 +5,7 @@ using FluentAssertions;
 
 namespace EduHub.IntegrationTests;
 
+/// <summary>Integration tests covering authentication, refresh tokens, role authorization, and admin seeding.</summary>
 public sealed class ApiTests(AppFactory factory) : IClassFixture<AppFactory>
 {
     private readonly HttpClient _client = factory.CreateClient();
@@ -29,6 +30,7 @@ public sealed class ApiTests(AppFactory factory) : IClassFixture<AppFactory>
     }
 
     // ---------- Authentication ----------
+    /// <summary>Verifies user registration returns a token accepted by /api/auth/me.</summary>
     [Fact]
     public async Task Register_then_me_returns_the_user()
     {
@@ -42,14 +44,17 @@ public sealed class ApiTests(AppFactory factory) : IClassFixture<AppFactory>
         (await me.Content.ReadAsStringAsync()).Should().Contain(email);
     }
 
+    /// <summary>Verifies /api/auth/me returns 401 when no token is provided.</summary>
     [Fact]
     public async Task Me_without_token_is_401() =>
         (await Get("/api/auth/me", null)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
+    /// <summary>Verifies /api/auth/me returns 401 for an invalid JWT string.</summary>
     [Fact]
     public async Task Me_with_garbage_token_is_401() =>
         (await Get("/api/auth/me", "not.a.jwt")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
+    /// <summary>Verifies login with an incorrect password returns 401.</summary>
     [Fact]
     public async Task Login_with_wrong_password_is_401()
     {
@@ -61,6 +66,7 @@ public sealed class ApiTests(AppFactory factory) : IClassFixture<AppFactory>
         res.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    /// <summary>Verifies duplicate registration returns 409 Conflict.</summary>
     [Fact]
     public async Task Duplicate_email_is_409()
     {
@@ -70,6 +76,7 @@ public sealed class ApiTests(AppFactory factory) : IClassFixture<AppFactory>
     }
 
     // ---------- Refresh tokens ----------
+    /// <summary>Verifies refresh rotates tokens and invalidates the previous refresh token.</summary>
     [Fact]
     public async Task Refresh_returns_new_tokens_and_old_one_stops_working()
     {
@@ -82,6 +89,7 @@ public sealed class ApiTests(AppFactory factory) : IClassFixture<AppFactory>
         (await Refresh(first.RefreshToken)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    /// <summary>Verifies replaying a rotated refresh token revokes the entire token family.</summary>
     [Fact]
     public async Task Replaying_an_old_refresh_token_kills_the_newest_one_too()
     {
@@ -93,6 +101,7 @@ public sealed class ApiTests(AppFactory factory) : IClassFixture<AppFactory>
         (await Refresh(second.RefreshToken)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    /// <summary>Verifies logging out revokes the provided refresh token.</summary>
     [Fact]
     public async Task Logout_revokes_the_refresh_token()
     {
@@ -104,10 +113,12 @@ public sealed class ApiTests(AppFactory factory) : IClassFixture<AppFactory>
     }
 
     // ---------- Authorization ----------
+    /// <summary>Verifies unauthenticated access to admin endpoints returns 401.</summary>
     [Fact]
     public async Task Admin_endpoint_without_token_is_401() =>
         (await Get("/api/admin/courses/pending", null)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
+    /// <summary>Verifies students are forbidden from accessing admin endpoints.</summary>
     [Fact]
     public async Task Student_on_admin_endpoint_is_403()
     {
@@ -115,6 +126,7 @@ public sealed class ApiTests(AppFactory factory) : IClassFixture<AppFactory>
         (await Get("/api/admin/courses/pending", student.Token)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
+    /// <summary>Verifies instructors are forbidden from accessing student-only endpoints.</summary>
     [Fact]
     public async Task Instructor_on_student_endpoint_is_403()
     {
@@ -122,11 +134,13 @@ public sealed class ApiTests(AppFactory factory) : IClassFixture<AppFactory>
         (await Get("/api/bookmarks", instructor.Token)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
+    /// <summary>Verifies public registration rejects the Admin role.</summary>
     [Fact]
     public async Task Cannot_register_as_admin() =>
         (await Register(NewEmail(), "Admin")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
     // ---------- Seeding ----------
+    /// <summary>Verifies the seeded administrator account can authenticate and access admin endpoints.</summary>
     [Fact]
     public async Task Seeded_admin_can_login_and_reach_admin_endpoint()
     {
@@ -140,8 +154,10 @@ public sealed class ApiTests(AppFactory factory) : IClassFixture<AppFactory>
     }
 }
 
+/// <summary>Integration tests verifying authentication rate limiting.</summary>
 public class RateLimitTests
 {
+    /// <summary>Verifies exceeding the login rate limit returns 429 with a Retry-After header.</summary>
     [Fact]
     public async Task Fourth_login_attempt_in_a_minute_is_429_with_retry_after()
     {

@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace EduHubAPI.Controllers;
 
 /// <summary>Endpoints for student course enrollments.</summary>
+/// <param name="enrollmentService">The enrollment service.</param>
 [ApiController]
 [Route("api/enrollments")]
 [Authorize(Roles = Roles.Student)]

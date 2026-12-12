@@ -1,11 +1,15 @@
 
+using EduHub.Web;
 using EduHub.Web.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace EduHub.Web;
 
+/// <summary>Entry point and host configuration for the EduHub MVC web application.</summary>
 public class Program
 {
+    /// <summary>Configures services, middleware, and runs the web application.</summary>
+    /// <param name="args">Command-line arguments.</param>
     public static void Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
@@ -15,13 +19,17 @@ public class Program
 
         // Main API Client
         builder.Services.AddHttpClient<ApiClient>(client =>
-            client.BaseAddress = new Uri(
-                builder.Configuration["Api:BaseUrl"]!));
+        {
+            var baseUrl = builder.Configuration["Api:BaseUrl"];
 
-        // Categories and Auth API Clients
+            client.BaseAddress = new Uri(baseUrl!);
+        });
+
+        // Shared API Client for Categories and Authentication
         builder.Services.AddHttpClient("EduHubApi", client =>
         {
-            var baseUrl = builder.Configuration["ApiSettings:BaseUrl"];
+            var baseUrl = builder.Configuration["Api:BaseUrl"];
+
             client.BaseAddress = new Uri(baseUrl!);
         });
 
@@ -42,7 +50,8 @@ public class Program
         builder.Services.AddScoped<AuthCookieEvents>();
 
         builder.Services
-            .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+            .AddAuthentication(
+                CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>
             {
                 options.Cookie.Name = "eduhub.auth";
@@ -57,9 +66,12 @@ public class Program
 
         if (!app.Environment.IsDevelopment())
         {
-            app.UseExceptionHandler("/Home/Error");
+            app.UseExceptionHandler("/Home/ServerError");
             app.UseHsts();
         }
+
+        // 404 / 403 / 5xx without a body -> friendly pages (re-executed, so the URL does not change)
+        app.UseStatusCodePagesWithReExecute("/Home/StatusCodePage", "?code={0}");
 
         app.UseHttpsRedirection();
         app.UseRouting();

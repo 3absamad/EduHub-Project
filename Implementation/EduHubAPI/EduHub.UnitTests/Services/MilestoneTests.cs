@@ -12,6 +12,9 @@ using UnitOfWork = EduHub.Infrastructure.Persistence.Repositories.UnitOfWork;
 
 namespace EduHub.UnitTests.Services;
 
+/// <summary>
+/// Unit tests verifying progress milestone notification behavior in <see cref="LearningService"/>.
+/// </summary>
 public class MilestoneTests
 {
     private static (LearningService Sut, Mock<INotificationService> Notifications, AppDbContext Db) Build(int studentId)
@@ -40,6 +43,9 @@ public class MilestoneTests
         return (sut, notifications, db);
     }
 
+    /// <summary>
+    /// Verifies that reaching 50% course completion triggers a single halfway milestone notification.
+    /// </summary>
     [Fact]
     public async Task MarkCompleteAsync_ReachingHalfway_SendsOneHalfwayNotification()
     {
@@ -52,6 +58,9 @@ public class MilestoneTests
         notifications.Verify(n => n.NotifyAsync(100, "Course completed!", It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    /// <summary>
+    /// Verifies that reaching 100% course completion triggers only the course completed notification.
+    /// </summary>
     [Fact]
     public async Task MarkCompleteAsync_ReachingFullCompletion_SendsOnlyCompletedNotification()
     {
@@ -68,6 +77,9 @@ public class MilestoneTests
         notifications.Verify(n => n.NotifyAsync(100, "Halfway there!", It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    /// <summary>
+    /// Verifies that marking an already completed lesson complete again does not send duplicate notifications.
+    /// </summary>
     [Fact]
     public async Task MarkCompleteAsync_CalledTwiceForSameLesson_DoesNotSendDuplicateNotification()
     {

@@ -7,11 +7,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EduHub.Infrastructure.Services
 {
+    /// <summary>Manages personal student notes on course lessons.</summary>
     public class NoteService : INoteService
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly ICurrentUserService _currentUserService;
 
+        /// <summary>Initializes a new instance of <see cref="NoteService"/>.</summary>
+        /// <param name="unitOfWork">The unit of work.</param>
+        /// <param name="currentUserService">The current user service.</param>
         public NoteService(
             IUnitOfWork unitOfWork,
             ICurrentUserService currentUserService)
@@ -20,6 +24,7 @@ namespace EduHub.Infrastructure.Services
             _currentUserService = currentUserService;
         }
 
+        /// <inheritdoc />
         public async Task<IEnumerable<NoteDto>> GetMyNotesAsync(
             int lessonId,
             CancellationToken ct = default)
@@ -42,6 +47,7 @@ namespace EduHub.Infrastructure.Services
                 .ToListAsync(ct);
         }
 
+        /// <inheritdoc />
         public async Task<NoteDto> AddNoteAsync(
             int lessonId,
             string content,
@@ -77,6 +83,7 @@ namespace EduHub.Infrastructure.Services
             };
         }
 
+        /// <inheritdoc />
         public async Task UpdateNoteAsync(
             int noteId,
             string content,
@@ -109,6 +116,7 @@ namespace EduHub.Infrastructure.Services
             await _unitOfWork.SaveChangesAsync(ct);
         }
 
+        /// <inheritdoc />
         public async Task DeleteNoteAsync(
             int noteId,
             CancellationToken ct = default)

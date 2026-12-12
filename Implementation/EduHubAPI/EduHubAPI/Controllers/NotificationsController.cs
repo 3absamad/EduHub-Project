@@ -1,4 +1,4 @@
-﻿using EduHub.Application.Abstractions;
+using EduHub.Application.Abstractions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -15,6 +15,8 @@ public class NotificationsController : ControllerBase
 {
     private readonly INotificationQueryService _notifications;
 
+    /// <summary>Initializes a new instance of the controller.</summary>
+    /// <param name="notifications">The notification query service.</param>
     public NotificationsController(INotificationQueryService notifications)
     {
         _notifications = notifications;

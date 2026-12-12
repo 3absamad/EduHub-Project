@@ -1,4 +1,4 @@
-﻿using EduHub.Application.Abstractions;
+using EduHub.Application.Abstractions;
 using EduHub.Application.Common;
 using EduHub.Application.Dtos.AiDtos;
 using EduHub.Application.Persistence;
@@ -11,6 +11,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EduHub.Infrastructure.Services.Ai;
 
+/// <summary>Provides AI-powered lesson summaries, course questions, and support questions.</summary>
+/// <param name="uow">The unit-of-work instance.</param>
+/// <param name="user">The current-user service.</param>
+/// <param name="ai">The configured AI client.</param>
 public sealed class AiService(IUnitOfWork uow, ICurrentUserService user, IAiClient ai) : IAiService
 {
     private const string CourseFallback = "The available course materials don't contain enough information to answer that.";
@@ -31,6 +35,7 @@ public sealed class AiService(IUnitOfWork uow, ICurrentUserService user, IAiClie
 
     // ───────────── summary ─────────────
 
+    /// <inheritdoc />
     public async Task<Result<LessonSummaryResponse>> SummarizeLessonAsync(int lessonId, CancellationToken ct = default)
     {
         var lesson = await FindLessonAsync(lessonId, ct);
@@ -62,6 +67,7 @@ public sealed class AiService(IUnitOfWork uow, ICurrentUserService user, IAiClie
         return Result<LessonSummaryResponse>.Success(ToResponse(summary));
     }
 
+    /// <inheritdoc />
     public async Task<Result<LessonSummaryResponse>> GetSummaryAsync(int lessonId, CancellationToken ct = default)
     {
         var lesson = await FindLessonAsync(lessonId, ct);
@@ -77,6 +83,7 @@ public sealed class AiService(IUnitOfWork uow, ICurrentUserService user, IAiClie
 
     // ───────────── ask ─────────────
 
+    /// <inheritdoc />
     public async Task<Result<AskResponse>> AskCourseAsync(int courseId, AskRequest request, CancellationToken ct = default)
     {
         var access = await CheckCourseAsync(courseId, ct);
@@ -98,6 +105,7 @@ public sealed class AiService(IUnitOfWork uow, ICurrentUserService user, IAiClie
         return Result<AskResponse>.Success(await AnswerAsync(request.Question, passages, CourseFallback, ct));
     }
 
+    /// <inheritdoc />
     public async Task<Result<AskResponse>> SupportAskAsync(AskRequest request, CancellationToken ct = default)
     {
         var limited = await ReserveAsync("SupportChat", ct);
@@ -115,6 +123,7 @@ public sealed class AiService(IUnitOfWork uow, ICurrentUserService user, IAiClie
         return Result<AskResponse>.Success(await AnswerAsync(request.Question, passages, SupportFallback, ct));
     }
 
+    /// <inheritdoc />
     public async Task<Result<AiUsageResponse>> GetUsageAsync(CancellationToken ct = default)
     {
         if (user.UserId is not { } uid) return Fail<AiUsageResponse>(ErrorType.Unauthorized, "Authentication is required.");
@@ -132,11 +141,15 @@ public sealed class AiService(IUnitOfWork uow, ICurrentUserService user, IAiClie
         if (reply is not null)
         {
             var lines = reply.Replace("\r", "").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
-            var points = lines.Where(IsBullet).Select(l => l[2..].Trim()).Where(l => l.Length > 0).Take(5).ToList();
-            var summary = string.Join(" ", lines.Where(l => !IsBullet(l)));
+            var points = lines.Where(IsBullet).Select(StripBullet).Where(l => l.Length > 0).Take(5).ToList();
+            var summary = Clean(string.Join(" ", lines.Where(l => !IsBullet(l))));
+
             if (summary.Length > 0 && points.Count > 0) return (summary, points);
+
+            // The model answered but did not use bullets: keep ITS summary, derive the key points locally.
+            if (summary.Length > 0) return (summary, TextTools.Summarize(text).KeyPoints);
         }
-        return TextTools.Summarize(text);   // model unavailable or odd reply
+        return TextTools.Summarize(text);   // model unavailable or empty reply
     }
 
     private async Task<AskResponse> AnswerAsync(string question, List<Passage> passages, string fallback, CancellationToken ct)
@@ -149,7 +162,7 @@ public sealed class AiService(IUnitOfWork uow, ICurrentUserService user, IAiClie
 
         var reply = await ai.GenerateAsync(AnswerSystem, $"<context>\n{context}\n</context>\n\nQuestion: {question}", ct);
         if (reply is null)
-            return new AskResponse("Based on the available material: " + string.Join(" ", hits.Select(h => h.Passage.Text)), true, sources);
+            return new AskResponse("Based on the available material: " + string.Join(" ", hits.Select(h => h.Passage.Text)), true, sources, IsAiGenerated: false);
         if (reply.Contains("NOT_FOUND", StringComparison.OrdinalIgnoreCase))
             return new AskResponse(fallback, false, new List<AskSource>());
 
@@ -211,7 +224,17 @@ public sealed class AiService(IUnitOfWork uow, ICurrentUserService user, IAiClie
     }
 
     private static Result<T> Fail<T>(ErrorType type, string message) => Result<T>.Fail(type, message);
-    private static bool IsBullet(string line) => line.StartsWith("- ") || line.StartsWith("• ");
+    // Models often answer with "* point", "• point" or "1. point" instead of "- point".
+    private static readonly System.Text.RegularExpressions.Regex BulletMarker =
+        new(@"^\s*(?:[-*\u2022\u2013]|\d{1,2}[.)])\s+", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    private static bool IsBullet(string line) => BulletMarker.IsMatch(line);
+
+    private static string StripBullet(string line) => Clean(BulletMarker.Replace(line, string.Empty));
+
+    /// <summary>Removes markdown emphasis/heading marks the UI would otherwise show literally.</summary>
+    private static string Clean(string s) =>
+        s.Replace("**", string.Empty).Replace("__", string.Empty).TrimStart('#', ' ').Trim();
 
     private static string LessonText(string? transcript, string? content) =>
         string.Join("\n", new[] { transcript, content }.Where(t => !string.IsNullOrWhiteSpace(t)));

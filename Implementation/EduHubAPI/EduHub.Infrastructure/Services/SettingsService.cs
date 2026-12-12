@@ -22,6 +22,8 @@ public class SettingsService : ISettingsService
 
     private readonly AppDbContext _db;
 
+    /// <summary>Initializes a new instance of <see cref="SettingsService"/>.</summary>
+    /// <param name="db">The application database context.</param>
     public SettingsService(AppDbContext db)
     {
         _db = db;

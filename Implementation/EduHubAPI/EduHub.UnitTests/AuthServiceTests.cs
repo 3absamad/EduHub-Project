@@ -14,6 +14,9 @@ using Moq;
 
 namespace EduHub.UnitTests;
 
+/// <summary>
+/// Unit tests for <see cref="AuthService"/> covering login validation, refresh token rotation, and reuse revocation.
+/// </summary>
 public sealed class AuthServiceTests : IDisposable
 {
     private readonly SqliteConnection _conn = new("DataSource=:memory:");
@@ -22,6 +25,9 @@ public sealed class AuthServiceTests : IDisposable
     private readonly Mock<SignInManager<User>> _signInManager;
     private readonly AuthService _sut;
 
+    /// <summary>
+    /// Initializes an in-memory SQLite database and authentication service dependencies for testing.
+    /// </summary>
     public AuthServiceTests()
     {
         _conn.Open();
@@ -45,6 +51,9 @@ public sealed class AuthServiceTests : IDisposable
             NullLogger<AuthService>.Instance);
     }
 
+    /// <summary>
+    /// Disposes the test database context and SQLite connection.
+    /// </summary>
     public void Dispose() { _db.Dispose(); _conn.Dispose(); }
 
     private static string Hash(string raw) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(raw)));
@@ -70,6 +79,9 @@ public sealed class AuthServiceTests : IDisposable
         await _db.SaveChangesAsync();
     }
 
+    /// <summary>
+    /// Verifies that logging in with an incorrect password returns an unauthorized error.
+    /// </summary>
     [Fact]
     public async Task Login_with_wrong_password_is_unauthorized()
     {
@@ -85,6 +97,9 @@ public sealed class AuthServiceTests : IDisposable
         r.Type.Should().Be(ErrorType.Unauthorized);
     }
 
+    /// <summary>
+    /// Verifies that logging in with an unknown email returns the same error message as an incorrect password.
+    /// </summary>
     [Fact]
     public async Task Login_with_unknown_email_returns_same_message_as_wrong_password()
     {
@@ -97,6 +112,9 @@ public sealed class AuthServiceTests : IDisposable
         r.Error.Should().Be("Invalid email or password");
     }
 
+    /// <summary>
+    /// Verifies that refreshing a valid session rotates the refresh token.
+    /// </summary>
     [Fact]
     public async Task Refresh_rotates_the_token()
     {
@@ -111,6 +129,9 @@ public sealed class AuthServiceTests : IDisposable
         all.Single(t => t.TokenHash == Hash(r.Value!.RefreshToken)).RevokedAt.Should().BeNull();
     }
 
+    /// <summary>
+    /// Verifies that refreshing with an expired refresh token returns an unauthorized error.
+    /// </summary>
     [Fact]
     public async Task Refresh_with_expired_token_is_unauthorized()
     {
@@ -122,6 +143,9 @@ public sealed class AuthServiceTests : IDisposable
         r.Type.Should().Be(ErrorType.Unauthorized);
     }
 
+    /// <summary>
+    /// Verifies that replaying a revoked refresh token revokes all active sessions for that user.
+    /// </summary>
     [Fact]
     public async Task Reusing_a_revoked_token_revokes_all_sessions_of_that_user()
     {

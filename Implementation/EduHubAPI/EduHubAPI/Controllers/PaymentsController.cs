@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace EduHubAPI.Controllers;
 
 /// <summary>Endpoints for Stripe Checkout, webhook processing, and payment history.</summary>
+/// <param name="paymentService">The payment service.</param>
 [ApiController]
 [Route("api/payments")]
 [Authorize]
@@ -35,6 +36,26 @@ public sealed class PaymentsController(IPaymentService paymentService) : Control
     public async Task<IActionResult> Checkout(int courseId, [FromBody] CheckoutRequest? request, CancellationToken ct)
     {
         var result = await paymentService.CreateCheckoutAsync(courseId, request ?? new CheckoutRequest(null), ct);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+
+    /// <summary>Verifies a Stripe Checkout Session after browser redirect and activates enrollment if paid.</summary>
+    /// <param name="request">The Stripe Checkout Session identifier.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>Current payment and enrollment confirmation status.</returns>
+    /// <response code="200">Session status retrieved and processed.</response>
+    /// <response code="400">Session ID is missing or invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="404">Checkout session not found for this student.</response>
+    [HttpPost("checkout/confirm")]
+    [Authorize(Roles = Roles.Student)]
+    [ProducesResponseType(typeof(PaymentConfirmationResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ConfirmCheckout([FromBody] ConfirmCheckoutRequest request, CancellationToken ct)
+    {
+        var result = await paymentService.ConfirmCheckoutAsync(request.SessionId, ct);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
 

@@ -1,0 +1,77 @@
+@model CourseFormViewModel
+@{
+    var isEdit = Model.Id.HasValue;
+    ViewData["Title"] = isEdit ? "Edit Course" : "Create Course";
+}
+
+<div class="page-head">
+    <h2>@(isEdit ? "Edit Course" : "Create New Course")</h2>
+    <p class="text-muted mb-0">@(isEdit ? "Update your course information." : "New courses start in Draft status.")</p>
+</div>
+
+<div class="card shadow-sm p-4" style="max-width: 720px;">
+    <form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+        <div class="mb-3">
+            <label asp-for="Title" class="form-label fw-semibold"></label>
+            <input asp-for="Title" class="form-control" placeholder="e.g. Complete ASP.NET Core Web API" />
+            <span asp-validation-for="Title" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label fw-semibold"></label>
+            <textarea asp-for="Description" class="form-control" rows="4" placeholder="What will students learn?"></textarea>
+            <span asp-validation-for="Description" class="text-danger small"></span>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <label asp-for="Price" class="form-label fw-semibold">Price (0 = Free)</label>
+                <input asp-for="Price" type="number" step="0.01" min="0" class="form-control" />
+                <span asp-validation-for="Price" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="Level" class="form-label fw-semibold"></label>
+                <select asp-for="Level" class="form-select">
+                    <option value="0">Beginner</option>
+                    <option value="1">Intermediate</option>
+                    <option value="2">Advanced</option>
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="SubCategoryId" class="form-label fw-semibold">Subcategory</label>
+                <select asp-for="SubCategoryId" class="form-select">
+                    <option value="">-- Select --</option>
+                    @foreach (var cat in Model.Categories)
+                    {
+                        <optgroup label="@cat.Name">
+                            @foreach (var sub in cat.SubCategories)
+                            {
+                                <option value="@sub.Id">@sub.Name</option>
+                            }
+                        </optgroup>
+                    }
+                </select>
+                <span asp-validation-for="SubCategoryId" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <label asp-for="ThumbnailUrl" class="form-label fw-semibold">Thumbnail URL (optional for Draft, required to submit)</label>
+            <input asp-for="ThumbnailUrl" class="form-control" placeholder="https://example.com/image.jpg" />
+            <span asp-validation-for="ThumbnailUrl" class="text-danger small"></span>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-brand">@(isEdit ? "Save Changes" : "Create Course")</button>
+            <a asp-action="@(isEdit ? "Manage" : "Mine")" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

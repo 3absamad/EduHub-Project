@@ -1,0 +1,169 @@
+@model ManageQuizViewModel
+@{
+	ViewData["Title"] = Model.QuizId.HasValue ? "Manage Quiz" : "Create Quiz";
+}
+
+<div class="container py-3" style="max-width: 860px;">
+	<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+		<div>
+			<a asp-controller="Courses" asp-action="Manage" asp-route-id="@Model.CourseId" class="text-decoration-none small text-muted"><i class="bi bi-arrow-left"></i> Back to Course Builder</a>
+			<h2 class="fw-bold mb-0 mt-1">@(Model.QuizId.HasValue ? "Edit Quiz" : "Create Quiz") (Lesson #@Model.LessonId)</h2>
+		</div>
+		@if (Model.QuizId.HasValue)
+		{
+			<form asp-action="Delete" method="post" onsubmit="return confirm('Delete this quiz?');">
+				@Html.AntiForgeryToken()
+				<input type="hidden" name="id" value="@Model.QuizId.Value" />
+				<input type="hidden" name="lessonId" value="@Model.LessonId" />
+				<input type="hidden" name="courseId" value="@Model.CourseId" />
+				<button type="submit" class="btn btn-sm btn-outline-danger">Delete Quiz</button>
+			</form>
+		}
+	</div>
+
+	@if (!string.IsNullOrWhiteSpace(Model.Error))
+	{
+		<div class="alert alert-danger">@Model.Error</div>
+	}
+
+	<form asp-action="Save" method="post" id="quizBuilderForm">
+		@Html.AntiForgeryToken()
+		<input type="hidden" asp-for="LessonId" />
+		<input type="hidden" asp-for="CourseId" />
+		<input type="hidden" asp-for="QuizId" />
+
+		<div class="card shadow-sm mb-4">
+			<div class="card-body">
+				<div class="row g-3">
+					<div class="col-md-6">
+						<label class="form-label fw-semibold">Quiz Title</label>
+						<input asp-for="Title" class="form-control" placeholder="e.g. Module 1 Assessment" required maxlength="200" />
+					</div>
+					<div class="col-md-3">
+						<label class="form-label fw-semibold">Passing Score (%)</label>
+						<input asp-for="PassingScore" type="number" min="0" max="100" class="form-control" required />
+					</div>
+					<div class="col-md-3">
+						<label class="form-label fw-semibold">Time Limit (min)</label>
+						<input asp-for="TimeLimitMinutes" type="number" min="1" max="300" class="form-control" required />
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div id="questionsContainer">
+			@for (var qi = 0; qi < Model.Questions.Count; qi++)
+			{
+				var q = Model.Questions[qi];
+				<div class="card shadow-sm mb-3 question-block" data-q-index="@qi">
+					<div class="card-header bg-white d-flex justify-content-between align-items-center">
+						<strong class="q-title">Question @(qi + 1)</strong>
+						<button type="button" class="btn btn-sm btn-outline-danger remove-question-btn">Remove</button>
+					</div>
+					<div class="card-body">
+						<div class="row g-2 mb-3">
+							<div class="col-md-9">
+								<label class="form-label small fw-semibold">Question Text</label>
+								<input type="text" name="Questions[@qi].QuestionText" value="@q.QuestionText" class="form-control" required />
+							</div>
+							<div class="col-md-3">
+								<label class="form-label small fw-semibold">Points</label>
+								<input type="number" name="Questions[@qi].Points" value="@q.Points" min="1" class="form-control" required />
+								<input type="hidden" name="Questions[@qi].QuestionType" value="@q.QuestionType" />
+							</div>
+						</div>
+
+						<label class="form-label small fw-semibold">Options (select the correct answer)</label>
+						@for (var oi = 0; oi < Math.Max(4, q.Options.Count); oi++)
+						{
+							var optVal = oi < q.Options.Count ? q.Options[oi] : "";
+							<div class="input-group input-group-sm mb-2">
+								<div class="input-group-text">
+									<input class="form-check-input mt-0" type="radio"
+										   name="Questions[@qi].CorrectOptionIndex"
+										   value="@oi"
+										   checked="@(q.CorrectOptionIndex == oi)" />
+								</div>
+								<input type="text" name="Questions[@qi].Options[@oi]" value="@optVal"
+									   class="form-control"
+									   placeholder="Option @(oi + 1) @(oi < 2 ? "(required)" : "(optional)")" />
+							</div>
+						}
+					</div>
+				</div>
+			}
+		</div>
+
+		<div class="d-flex justify-content-between align-items-center mt-3">
+			<button type="button" id="addQuestionBtn" class="btn btn-outline-primary">+ Add Question</button>
+			<button type="submit" class="btn btn-brand">Save Quiz</button>
+		</div>
+	</form>
+</div>
+
+@section Scripts {
+	<script>
+		(function() {
+			const container = document.getElementById('questionsContainer');
+			const addBtn = document.getElementById('addQuestionBtn');
+
+			function reindex() {
+				const blocks = container.querySelectorAll('.question-block');
+				blocks.forEach((block, qi) => {
+					block.dataset.qIndex = qi;
+					block.querySelector('.q-title').textContent = `Question ${qi + 1}`;
+					block.querySelectorAll('input, select, textarea').forEach(el => {
+						if (el.name) {
+							el.name = el.name.replace(/Questions\[\d+\]/g, `Questions[${qi}]`);
+						}
+					});
+				});
+			}
+
+			container.addEventListener('click', (e) => {
+				if (e.target.classList.contains('remove-question-btn')) {
+					if (container.querySelectorAll('.question-block').length <= 1) {
+						alert('A quiz must have at least one question.');
+						return;
+					}
+					e.target.closest('.question-block').remove();
+					reindex();
+				}
+			});
+
+			addBtn.addEventListener('click', () => {
+				const qi = container.querySelectorAll('.question-block').length;
+				const div = document.createElement('div');
+				div.className = 'card shadow-sm mb-3 question-block';
+				div.dataset.qIndex = qi;
+				div.innerHTML = `
+							<div class="card-header bg-white d-flex justify-content-between align-items-center">
+								<strong class="q-title">Question ${qi + 1}</strong>
+								<button type="button" class="btn btn-sm btn-outline-danger remove-question-btn">Remove</button>
+							</div>
+							<div class="card-body">
+								<div class="row g-2 mb-3">
+									<div class="col-md-9">
+										<label class="form-label small fw-semibold">Question Text</label>
+										<input type="text" name="Questions[${qi}].QuestionText" class="form-control" required />
+									</div>
+									<div class="col-md-3">
+										<label class="form-label small fw-semibold">Points</label>
+										<input type="number" name="Questions[${qi}].Points" value="1" min="1" class="form-control" required />
+										<input type="hidden" name="Questions[${qi}].QuestionType" value="MultipleChoice" />
+									</div>
+								</div>
+								<label class="form-label small fw-semibold">Options (select the correct answer)</label>
+								${[0, 1, 2, 3].map(oi => `
+									<div class="input-group input-group-sm mb-2">
+										<div class="input-group-text">
+											<input class="form-check-input mt-0" type="radio" name="Questions[${qi}].CorrectOptionIndex" value="${oi}" ${oi === 0 ? 'checked' : ''} />
+										</div>
+										<input type="text" name="Questions[${qi}].Options[${oi}]" class="form-control" placeholder="Option ${oi + 1} ${oi < 2 ? '(required)' : '(optional)'}" />
+									</div>`).join('')}
+							</div>`;
+				container.appendChild(div);
+			});
+		})();
+	</script>
+}

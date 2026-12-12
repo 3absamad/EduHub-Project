@@ -1,0 +1,193 @@
+@model CourseDetailsViewModel
+@{
+	var c = Model.Course.Data;
+	ViewData["Title"] = c?.Title ?? "Course Details";
+	string LevelName(int lvl) => lvl switch { 0 => "Beginner", 1 => "Intermediate", 2 => "Advanced", _ => "All Levels" };
+}
+
+@if (!Model.Course.Ok || c is null)
+{
+	<div class="alert alert-danger mt-4">@(Model.Course.Error ?? "Course not found.")</div>
+	<a asp-action="Index" class="btn btn-outline-secondary">Back to Courses</a>
+}
+else
+{
+	<div class="row g-4 my-2">
+		<div class="col-lg-8">
+			<div class="mb-2 d-flex gap-2 flex-wrap">
+				<span class="chip"><i class="bi bi-tag-fill"></i> @c.CategoryName</span>
+				<span class="chip"><i class="bi bi-diagram-3-fill"></i> @c.SubCategoryName</span>
+				<span class="badge bg-light text-dark border"><i class="bi bi-bar-chart-fill"></i> @LevelName(c.Level)</span>
+			</div>
+			<h1 class="fw-bold mb-2">@c.Title</h1>
+			<p class="text-muted mb-3">By <strong>@c.InstructorName</strong> · <i class="bi bi-star-fill text-warning"></i> @c.AverageRating.ToString("0.0") (@c.RatingCount reviews)</p>
+			<p class="lead fs-6 mb-4">@c.Description</p>
+
+			<h4 class="section-title mb-3"><i class="bi bi-list-columns-reverse"></i> Course curriculum (@c.Sections.Count sections)</h4>
+			@if (c.Sections.Count == 0)
+			{
+				<div class="alert alert-light border">No sections added yet.</div>
+			}
+			else
+			{
+				<div class="accordion" id="curriculumAccordion">
+					@for (var i = 0; i < c.Sections.Count; i++)
+					{
+						var sec = c.Sections[i];
+						var collapseId = $"sec-{sec.Id}";
+						<div class="accordion-item">
+							<h2 class="accordion-header">
+								<button class="accordion-button @(i > 0 ? "collapsed" : "")" type="button" data-bs-toggle="collapse" data-bs-target="#@collapseId">
+									<strong>@(i + 1). @sec.Title</strong>
+									<span class="ms-2 badge bg-secondary">@sec.Lessons.Count lessons</span>
+								</button>
+							</h2>
+							<div id="@collapseId" class="accordion-collapse collapse @(i == 0 ? "show" : "")" data-bs-parent="#curriculumAccordion">
+								<div class="accordion-body p-0">
+									@if (sec.Lessons.Count == 0)
+									{
+										<div class="p-3 text-muted small">No lessons in this section yet.</div>
+									}
+									else
+									{
+										<ul class="list-group list-group-flush">
+											@foreach (var l in sec.Lessons.OrderBy(x => x.OrderIndex))
+											{
+												<li class="list-group-item d-flex justify-content-between align-items-center">
+													<div>
+														<span class="fw-semibold">@l.Title</span>
+														<span class="badge bg-light text-dark border ms-2">@l.ContentType</span>
+														@if (l.IsPreview)
+														{
+															<span class="badge bg-info text-dark ms-1">Preview</span>
+														}
+														@if (l.HasVideo)
+														{
+															<span class="badge bg-primary ms-1">Video</span>
+														}
+													</div>
+													<span class="text-muted small">@l.DurationInMinutes min</span>
+												</li>
+											}
+										</ul>
+									}
+								</div>
+							</div>
+						</div>
+					}
+				</div>
+			}
+		</div>
+
+		<div class="col-lg-4">
+			<div class="card shadow-sm sticky-top" style="top: 84px;">
+				<partial name="_CourseThumb" model='new ThumbModel(c.Id, c.Title, c.ThumbnailUrl, c.CategoryName, "thumb-side")' />
+				<div class="card-body">
+					<div class="display-6 fw-bold mb-3" style="font-family:var(--font-display)">@(c.Price == 0 ? "Free" : $"{c.Price:0.00} EGP")</div>
+
+					@if (User.Identity?.IsAuthenticated != true)
+					{
+						<a asp-controller="Account" asp-action="Login" class="btn btn-brand w-100 mb-2"><i class="bi bi-box-arrow-in-right"></i> Log in to enroll</a>
+						<a asp-controller="Account" asp-action="Register" class="btn btn-outline-secondary w-100"><i class="bi bi-person-plus-fill"></i> Create account</a>
+					}
+					else if (User.IsInRole("Student"))
+					{
+						if (Model.EnrollmentStatus?.IsEnrolled == true)
+						{
+							<div class="alert alert-success py-2 mb-3">
+								<strong>Enrolled <i class="bi bi-check-lg"></i></strong> (@Model.EnrollmentStatus.Status — @Model.EnrollmentStatus.ProgressPercentage%)
+							</div>
+							<a asp-controller="Learning" asp-action="Course" asp-route-courseId="@c.Id" class="btn btn-brand w-100 mb-2"><i class="bi bi-play-circle-fill"></i> Start / continue learning</a>
+							<a asp-controller="Enrollments" asp-action="Mine" class="btn btn-outline-success w-100"><i class="bi bi-journal-check"></i> My enrollments</a>
+						}
+						else if (c.Price == 0)
+						{
+							<form asp-controller="Enrollments" asp-action="EnrollFree" method="post">
+								<input type="hidden" name="courseId" value="@c.Id" />
+								<button type="submit" class="btn btn-brand w-100"><i class="bi bi-unlock-fill"></i> Enroll free</button>
+							</form>
+						}
+						else
+						{
+							if (Model.EnrollmentStatus?.Status == "PendingPayment")
+							{
+								<div class="alert alert-warning py-2 small">Your previous payment is pending. Complete checkout to unlock access.</div>
+							}
+
+							<form asp-controller="Payments" asp-action="Checkout" method="post" id="checkoutForm">
+								<input type="hidden" name="courseId" value="@c.Id" />
+								<div class="mb-2">
+									<label class="form-label small fw-semibold">Have a coupon?</label>
+									<div class="input-group">
+										<input type="text" name="couponCode" id="couponCodeInput" class="form-control" placeholder="e.g. WELCOME10" />
+										<button type="button" class="btn btn-outline-secondary" id="validateCouponBtn">Apply</button>
+									</div>
+									<div id="couponFeedback" class="small mt-1"></div>
+								</div>
+								<button type="submit" class="btn btn-brand w-100 mt-2" id="checkoutSubmitBtn"><i class="bi bi-credit-card-2-front-fill"></i> Buy now with Stripe</button>
+							</form>
+						}
+					}
+					else if (User.IsInRole("Instructor") || User.IsInRole("Admin"))
+					{
+						<a asp-action="Manage" asp-route-id="@c.Id" class="btn btn-outline-primary w-100"><i class="bi bi-sliders2"></i> Manage course</a>
+					}
+
+					<hr />
+					<div class="d-grid gap-2">
+						<a asp-controller="CourseCommunity" asp-action="Reviews" asp-route-courseId="@c.Id" class="btn btn-outline-secondary w-100">
+							<i class="bi bi-star-fill"></i> Course Reviews (@c.RatingCount)
+						</a>
+						@if (User.Identity?.IsAuthenticated == true)
+						{
+							<a asp-controller="CourseCommunity" asp-action="Announcements" asp-route-courseId="@c.Id" class="btn btn-outline-secondary w-100">
+								<i class="bi bi-megaphone-fill"></i> Course Announcements
+							</a>
+						}
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+}
+
+@section Scripts {
+	<script>
+		document.getElementById('checkoutForm')?.addEventListener('submit', () => {
+			const btn = document.getElementById('checkoutSubmitBtn');
+			if (btn) {
+				btn.disabled = true;
+				btn.textContent = 'Redirecting to Stripe...';
+			}
+		});
+
+		document.getElementById('validateCouponBtn')?.addEventListener('click', async () => {
+			const code = document.getElementById('couponCodeInput').value.trim();
+			const feedback = document.getElementById('couponFeedback');
+			if (!code) {
+				feedback.className = 'small mt-1 text-danger';
+				feedback.textContent = 'Enter a coupon code first.';
+				return;
+			}
+			const form = new URLSearchParams({ code, courseId: '@(c?.Id ?? 0)' });
+			try {
+				const res = await fetch('@Url.Action("ValidateCoupon", "Payments")', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+					body: form
+				});
+				const data = await res.json();
+				if (res.ok && data.valid) {
+					feedback.className = 'small mt-1 text-success fw-semibold';
+					feedback.textContent = `Valid! Discount: ${Number(data.discountAmount).toFixed(2)} EGP · Final price: ${Number(data.finalPrice).toFixed(2)} EGP`;
+				} else {
+					feedback.className = 'small mt-1 text-danger';
+					feedback.textContent = data.reason || 'Invalid coupon.';
+				}
+			} catch {
+				feedback.className = 'small mt-1 text-danger';
+				feedback.textContent = 'Could not validate coupon right now.';
+			}
+		});
+	</script>
+}

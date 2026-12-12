@@ -1,0 +1,42 @@
+@model CertificateVerifyViewModel
+@{
+	ViewData["Title"] = "Verify Certificate";
+}
+
+<div class="container py-4" style="max-width: 640px;">
+	<h2 class="fw-bold mb-2">Verify Certificate</h2>
+	<p class="text-muted mb-4">Enter a certificate verification code to confirm its authenticity.</p>
+
+	<form method="get" asp-action="Verify" class="card shadow-sm p-3 mb-4">
+		<div class="input-group">
+			<input type="text" name="code" value="@Model.Code" class="form-control" placeholder="e.g. EDU-1A2B3C4D5E6F" required />
+			<button type="submit" class="btn btn-brand">Verify</button>
+		</div>
+	</form>
+
+	@if (Model.Result is { Ok: false } err)
+	{
+		<div class="alert alert-danger">@err.Error</div>
+	}
+	else if (Model.Result is { Ok: true, Data: { } res })
+	{
+		if (res.IsValid)
+		{
+			<div class="card shadow-sm border-success">
+				<div class="card-body">
+					<div class="badge bg-success mb-2">Valid Certificate <i class="bi bi-check-lg"></i></div>
+					<h4 class="fw-bold mb-1">@res.CourseTitle</h4>
+					<p class="mb-1">Issued to: <strong>@res.StudentName</strong></p>
+					<p class="mb-1">Certificate Number: <code>@res.CertificateNumber</code></p>
+					<p class="text-muted small mb-0">Issue Date: @res.IssueDate?.ToString("yyyy-MM-dd")</p>
+				</div>
+			</div>
+		}
+		else
+		{
+			<div class="alert alert-warning">
+				No valid certificate was found for code <code>@Model.Code</code>.
+			</div>
+		}
+	}
+</div>

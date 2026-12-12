@@ -21,8 +21,15 @@ using Serilog;
 
 namespace EduHubAPI;
 
+/// <summary>
+/// Entry point class for the EduHub REST API host.
+/// </summary>
 public partial class Program
 {
+    /// <summary>
+    /// Configures and runs the EduHub Web API application.
+    /// </summary>
+    /// <param name="args">Command-line arguments passed to the application.</param>
     public static void Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);

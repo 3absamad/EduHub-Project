@@ -1,4 +1,4 @@
-﻿using EduHub.Application.Common;
+using EduHub.Application.Common;
 using EduHub.Application.Dtos.AdminDtos;
 using EduHub.Application.Services;
 using EduHub.Domain.Constants;
@@ -14,6 +14,8 @@ public class AdminUserService : IAdminUserService
 {
     private readonly AppDbContext _db;
 
+    /// <summary>Initializes the admin user service.</summary>
+    /// <param name="db">The application database context.</param>
     public AdminUserService(AppDbContext db)
     {
         _db = db;

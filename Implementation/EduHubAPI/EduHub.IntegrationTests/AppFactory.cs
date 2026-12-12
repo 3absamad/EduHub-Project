@@ -10,14 +10,19 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace EduHub.IntegrationTests;
 
+/// <summary>Web application factory configured with an isolated in-memory SQLite database for integration tests.</summary>
 public class AppFactory : WebApplicationFactory<Program>
 {
+    /// <summary>Seeded administrator email used in integration tests.</summary>
     public const string AdminEmail = "admin@test.local";
+    /// <summary>Seeded administrator password used in integration tests.</summary>
     public const string AdminPassword = "Admin@12345";
 
     private readonly SqliteConnection _conn = new("DataSource=:memory:");
+    /// <summary>Gets the auth endpoint rate limit used by this test host.</summary>
     protected virtual int AuthLimit => 1000;
 
+    /// <inheritdoc />
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -40,6 +45,7 @@ public class AppFactory : WebApplicationFactory<Program>
         });
     }
 
+    /// <inheritdoc />
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
@@ -47,7 +53,9 @@ public class AppFactory : WebApplicationFactory<Program>
     }
 }
 
+/// <summary>Test host factory configured with a strict auth rate limit for throttling tests.</summary>
 public sealed class LowLimitAppFactory : AppFactory
 {
+    /// <inheritdoc />
     protected override int AuthLimit => 3;
 }

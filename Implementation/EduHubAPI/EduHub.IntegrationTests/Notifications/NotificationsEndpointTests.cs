@@ -11,10 +11,13 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace EduHub.IntegrationTests.Notifications;
 
+/// <summary>Integration tests for the notifications API endpoints.</summary>
 public class NotificationsEndpointTests : IClassFixture<CustomWebAppFactory>
 {
     private readonly CustomWebAppFactory _factory;
 
+    /// <summary>Initializes a new instance of <see cref="NotificationsEndpointTests"/>.</summary>
+    /// <param name="factory">The test web application factory.</param>
     public NotificationsEndpointTests(CustomWebAppFactory factory)
     {
         _factory = factory;
@@ -48,6 +51,7 @@ public class NotificationsEndpointTests : IClassFixture<CustomWebAppFactory>
         return client;
     }
 
+    /// <summary>Verifies that GET /api/notifications returns only the authenticated user's notifications.</summary>
     [Fact]
     public async Task GetMine_ReturnsOnlyTheRequestedUsersNotifications()
     {
@@ -77,6 +81,7 @@ public class NotificationsEndpointTests : IClassFixture<CustomWebAppFactory>
         result.Items[0].Title.Should().Be("Mine");
     }
 
+    /// <summary>Verifies that marking a notification as read updates its state in subsequent queries.</summary>
     [Fact]
     public async Task MarkAsRead_ThenGetMine_ReflectsAsRead()
     {
@@ -105,6 +110,7 @@ public class NotificationsEndpointTests : IClassFixture<CustomWebAppFactory>
         result!.Items.Single(n => n.Id == notificationId).IsRead.Should().BeTrue();
     }
 
+    /// <summary>Verifies that the unread count endpoint returns only unread notifications.</summary>
     [Fact]
     public async Task GetUnreadCount_ReturnsCorrectCount()
     {

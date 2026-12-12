@@ -1,5 +1,252 @@
-@model System.Text.Json.JsonElement?
-@{ViewData["Title"]="Analytics";}
-<div class="container py-4"><h1>Analytics</h1><p class="text-muted">Performance overview from EduHub.</p>
-@if(ViewBag.Error is string error && !string.IsNullOrWhiteSpace(error)){<div class="alert alert-danger">@error</div>}
-@if(Model.HasValue){<div class="card border-0 shadow-sm"><div class="card-body"><pre class="mb-0" style="white-space:pre-wrap">@System.Text.Json.JsonSerializer.Serialize(Model.Value,new System.Text.Json.JsonSerializerOptions{WriteIndented=true})</pre></div></div>}</div>
+@using System.Text.Json
+@using System.Text.RegularExpressions
+@using System.Globalization
+@model object?
+@{
+	var isAdmin = string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), "Admin", StringComparison.OrdinalIgnoreCase);
+	ViewData["Title"] = "Analytics";
+
+	static string FormatLabel(string name) => Regex.Replace(name, "([a-z])([A-Z])", "$1 $2");
+	static bool Has(string name, params string[] parts) => parts.Any(p => name.Contains(p, StringComparison.OrdinalIgnoreCase));
+	static decimal Num(JsonElement v) => v.ValueKind == JsonValueKind.Number && v.TryGetDecimal(out var d) ? d : 0m;
+	static JsonElement? Find(JsonElement root, params string[] names)
+	{
+		foreach (var p in root.EnumerateObject())
+			if (names.Any(n => string.Equals(n, p.Name, StringComparison.OrdinalIgnoreCase))) return p.Value;
+		return null;
+	}
+	static string FormatValue(string name, JsonElement val)
+	{
+		if (val.ValueKind == JsonValueKind.Null) return "—";
+		if (val.ValueKind != JsonValueKind.Number) return val.ToString();
+		var n = Num(val);
+		if (Has(name, "Rate")) return $"{n:0.#}%";
+		if (Has(name, "Revenue")) return $"{n:N0} EGP";
+		if (Has(name, "Rating", "Score")) return n.ToString("0.0");
+		return n % 1 == 0 ? $"{n:N0}" : n.ToString("0.##");
+	}
+	static (string icon, string tile) Meta(string name)
+	{
+		if (Has(name, "Revenue")) return ("cash-coin", "tile-mint");
+		if (Has(name, "Enroll")) return ("journal-check", "tile-sky");
+		if (Has(name, "Rating")) return ("star-fill", "tile-sun");
+		if (Has(name, "Review")) return ("chat-quote-fill", "tile-coral");
+		if (Has(name, "Student")) return ("mortarboard-fill", "");
+		if (Has(name, "Instructor")) return ("person-video3", "tile-sun");
+		if (Has(name, "User")) return ("people-fill", "");
+		if (Has(name, "Course")) return ("collection-play-fill", "tile-sky");
+		return ("bar-chart-fill", "");
+	}
+}
+
+<div class="an-hero">
+	<span class="icon-tile lg"><i class="bi bi-@(isAdmin ? "globe-europe-africa" : "graph-up-arrow")"></i></span>
+	<div class="grow">
+		<h2>@(isAdmin ? "Platform analytics" : "Your analytics")</h2>
+		<p>@(isAdmin ? "How the whole platform is performing." : "How your courses are performing with students.")</p>
+	</div>
+	<span class="role-pill" style="background:rgba(255,255,255,.18);color:#fff">@(isAdmin ? "Admin" : "Instructor")</span>
+</div>
+
+@if (ViewBag.Error is string error && !string.IsNullOrWhiteSpace(error))
+{
+	<div class="alert alert-danger"><i class="bi bi-exclamation-triangle-fill"></i> @error</div>
+}
+else if (Model is null)
+{
+	<div class="empty">
+		<div><i class="bi bi-bar-chart-line"></i></div>
+		<h5 class="mt-3">No analytics yet</h5>
+		<p class="mb-0">Numbers will show up here once there is activity.</p>
+	</div>
+}
+else
+{
+	var root = JsonSerializer.SerializeToElement(Model);
+	if (root.ValueKind == JsonValueKind.Object)
+	{
+		var scalars = root.EnumerateObject()
+			.Where(p => p.Value.ValueKind is not JsonValueKind.Object and not JsonValueKind.Array).ToList();
+		var collections = root.EnumerateObject()
+			.Where(p => p.Value.ValueKind is JsonValueKind.Object or JsonValueKind.Array).ToList();
+		var rates = scalars.Where(p => Has(p.Name, "Rate")).ToList();
+		var kpis = scalars.Where(p => !Has(p.Name, "Rate")).ToList();
+
+		// Split of students vs instructors (admin) and published vs all courses
+		var students = Find(root, "StudentCount", "TotalStudents");
+		var instructors = Find(root, "InstructorCount", "TotalInstructors");
+		var courses = Find(root, "CourseCount", "TotalCourses");
+		var published = Find(root, "PublishedCourseCount");
+		var hasSplit = students.HasValue && instructors.HasValue && (Num(students.Value) + Num(instructors.Value)) > 0;
+		var hasPublished = courses.HasValue && published.HasValue && Num(courses.Value) > 0;
+
+		<div class="row g-3 mb-4">
+			@foreach (var prop in kpis)
+			{
+				var m = Meta(prop.Name);
+				<div class="col-sm-6 col-lg-3">
+					<div class="kpi">
+						<span class="icon-tile lg @m.tile"><i class="bi bi-@m.icon"></i></span>
+						<div>
+							<div class="label">@FormatLabel(prop.Name)</div>
+							<div class="value">@FormatValue(prop.Name, prop.Value)</div>
+						</div>
+					</div>
+				</div>
+			}
+		</div>
+
+		@if (rates.Count > 0 || hasSplit || hasPublished)
+		{
+			<div class="row g-3 mb-4">
+				@foreach (var r in rates)
+				{
+					var pct = (int)Math.Max(0, Math.Min(100, Math.Round(Num(r.Value))));
+					<div class="col-md-6 col-lg-4">
+						<div class="an-panel d-flex align-items-center gap-3">
+							<div class="ring mint" style="--p:@pct"><b>@pct%</b></div>
+							<div>
+								<div class="fw-bold">@FormatLabel(r.Name)</div>
+								<div class="text-muted small">Share of enrolled students who finished their course.</div>
+							</div>
+						</div>
+					</div>
+				}
+
+				@if (hasPublished)
+				{
+					var pub = (int)Num(published!.Value);
+					var all = (int)Num(courses!.Value);
+					var pubPct = Math.Min(100, (int)Math.Round(pub * 100.0 / all));
+					<div class="col-md-6 col-lg-4">
+						<div class="an-panel">
+							<h5><span class="icon-tile sm tile-sky"><i class="bi bi-broadcast"></i></span> Published courses</h5>
+							<div class="d-flex justify-content-between align-items-end mb-2">
+								<span class="fs-3 fw-bold" style="font-family:var(--font-display)">@pub <span class="text-muted fs-6 fw-semibold">of @all</span></span>
+								<span class="chip">@pubPct% live</span>
+							</div>
+							<div class="stack"><span class="a" style="width:@pubPct%"></span></div>
+						</div>
+					</div>
+				}
+
+				@if (hasSplit)
+				{
+					var st = Num(students!.Value);
+					var ins = Num(instructors!.Value);
+					var stPct = (int)Math.Round(st * 100 / (st + ins));
+					<div class="col-md-6 col-lg-4">
+						<div class="an-panel">
+							<h5><span class="icon-tile sm"><i class="bi bi-people-fill"></i></span> Who is on the platform</h5>
+							<div class="stack"><span class="a" style="width:@stPct%"></span><span class="b" style="width:@(100 - stPct)%"></span></div>
+							<div class="legend">
+								<span><i style="background:var(--brand)"></i>Students <b class="text-dark">@st.ToString("N0")</b></span>
+								<span><i style="background:var(--sun)"></i>Instructors <b class="text-dark">@ins.ToString("N0")</b></span>
+							</div>
+						</div>
+					</div>
+				}
+			</div>
+		}
+
+		@foreach (var prop in collections)
+		{
+			var items = prop.Value.ValueKind == JsonValueKind.Array ? prop.Value.EnumerateArray().ToList() : new List<JsonElement>();
+			var title = FormatLabel(prop.Name);
+			var isTrend = items.Count > 0 && items.All(i => i.ValueKind == JsonValueKind.Object
+				&& Find(i, "Year").HasValue && Find(i, "Month").HasValue && Find(i, "Revenue").HasValue);
+
+			if (prop.Value.ValueKind == JsonValueKind.Array && items.Count == 0)
+			{
+				<div class="an-panel mb-3 text-center text-muted">
+					<i class="bi bi-inbox fs-3 d-block"></i> No data for <b>@title</b> yet.
+				</div>
+			}
+			else if (isTrend)
+			{
+				var max = Math.Max(1m, items.Max(i => Num(Find(i, "Revenue")!.Value)));
+				<div class="an-panel mb-3">
+					<h5><span class="icon-tile sm tile-mint"><i class="bi bi-graph-up-arrow"></i></span> Monthly revenue</h5>
+					<div class="bars">
+						@foreach (var i in items)
+						{
+							var rev = Num(Find(i, "Revenue")!.Value);
+							var month = (int)Num(Find(i, "Month")!.Value);
+							var year = (int)Num(Find(i, "Year")!.Value);
+							var h = (int)Math.Max(2, Math.Round(rev / max * 100));
+							var mName = month is >= 1 and <= 12 ? CultureInfo.InvariantCulture.DateTimeFormat.GetAbbreviatedMonthName(month) : month.ToString();
+							var tip = $"{mName} {year}: {rev:N0} EGP";
+							<div class="bar" title="@tip">
+								<span class="val">@rev.ToString("N0")</span>
+								<div class="col" style="height:@(h)%"></div>
+								<span class="lbl">@mName @(year % 100)</span>
+							</div>
+						}
+					</div>
+				</div>
+			}
+			else if (items.Count > 0 && items[0].ValueKind == JsonValueKind.Object)
+			{
+				var cols = items[0].EnumerateObject().Where(c => !(c.Name.EndsWith("Id", StringComparison.OrdinalIgnoreCase) && c.Name.Length <= 10)).Select(c => c.Name).ToList();
+				<div class="card shadow-sm mb-3">
+					<div class="card-header d-flex align-items-center gap-2">
+						<span class="icon-tile sm tile-sky"><i class="bi bi-table"></i></span> @title
+					</div>
+					<div class="table-responsive">
+						<table class="table table-hover align-middle mb-0">
+							<thead>
+								<tr>@foreach (var c in cols) {
+									<th>@FormatLabel(c)</th>
+								}
+							</tr>
+						</thead>
+						<tbody>
+							@foreach (var row in items)
+							{
+								<tr>
+									@foreach (var c in cols)
+									{
+										var cell = Find(row, c);
+										if (!cell.HasValue)
+										{
+											<td>—</td>
+										}
+										else if (Has(c, "Title", "Name"))
+										{
+											<td class="fw-semibold">@cell.Value.ToString()</td>
+										}
+										else if (Has(c, "Rate"))
+										{
+											var rp = (int)Math.Max(0, Math.Min(100, Math.Round(Num(cell.Value))));
+											<td>
+												<div class="d-flex align-items-center gap-2">
+													<div class="mini-progress flex-grow-1"><span style="width:@rp%"></span></div>
+													<span class="small fw-semibold">@rp%</span>
+												</div>
+											</td>
+										}
+										else
+										{
+											<td>@FormatValue(c, cell.Value)</td>
+										}
+									}
+								</tr>
+							}
+						</tbody>
+					</table>
+				</div>
+			</div>
+		}
+
+			else
+		{
+			<div class="card shadow-sm mb-3">
+				<div class="card-header">@title</div>
+				<div class="card-body">
+					<pre class="mb-0 small" style="white-space:pre-wrap">@JsonSerializer.Serialize(prop.Value, new JsonSerializerOptions { WriteIndented = true })</pre>
+				</div>
+			</div>
+		}
+	}
+}
+}

@@ -1,4 +1,4 @@
-﻿using EduHub.Application.Services;
+using EduHub.Application.Services;
 using EduHubAPI.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,6 +15,8 @@ public class AdminSettingsController : ControllerBase
 {
     private readonly ISettingsService _settings;
 
+    /// <summary>Initializes a new instance of the controller.</summary>
+    /// <param name="settings">The platform settings service.</param>
     public AdminSettingsController(ISettingsService settings)
     {
         _settings = settings;

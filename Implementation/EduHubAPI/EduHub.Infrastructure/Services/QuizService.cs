@@ -12,6 +12,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EduHub.Infrastructure.Services;
 
+/// <summary>Manages quiz creation, editing, retrieval, and submissions.</summary>
+/// <param name="unitOfWork">The unit-of-work instance.</param>
+/// <param name="currentUser">The current-user service.</param>
+/// <param name="enrollmentAccess">The enrollment access service.</param>
 public sealed class QuizService(
     IUnitOfWork unitOfWork,
     ICurrentUserService currentUser,
@@ -20,6 +24,7 @@ public sealed class QuizService(
 {
     private int? UserId => currentUser.UserId;
 
+    /// <inheritdoc />
     public async Task<Result<QuizResponse>> CreateAsync(CreateQuizRequest request, CancellationToken ct = default)
     {
         if (!UserId.HasValue)
@@ -71,6 +76,7 @@ public sealed class QuizService(
         return Result<QuizResponse>.Success(ToResponse(quiz, true));
     }
 
+    /// <inheritdoc />
     public async Task<Result<QuizResponse>> UpdateAsync(int id, UpdateQuizRequest request, CancellationToken ct = default)
     {
         var quiz = await unitOfWork.Repository<Quiz>().Query()
@@ -120,6 +126,7 @@ public sealed class QuizService(
         return Result<QuizResponse>.Success(ToResponse(quiz, true));
     }
 
+    /// <inheritdoc />
     public async Task<Result> DeleteAsync(int id, CancellationToken ct = default)
     {
         var quiz = await unitOfWork.Repository<Quiz>().Query()
@@ -141,6 +148,34 @@ public sealed class QuizService(
         return Result.Success();
     }
 
+    /// <inheritdoc />
+    public async Task<Result<QuizResponse>> GetByLessonForInstructorAsync(int lessonId, CancellationToken ct = default)
+    {
+        if (!UserId.HasValue)
+            return Result<QuizResponse>.Fail(ErrorType.Unauthorized, "Authentication is required.");
+
+        var lesson = await unitOfWork.Repository<Lesson>().Query()
+            .Where(l => l.Id == lessonId)
+            .Select(l => new { l.Id, l.Module.Course.InstructorId })
+            .FirstOrDefaultAsync(ct);
+
+        if (lesson is null)
+            return Result<QuizResponse>.Fail(ErrorType.NotFound, "Lesson not found.");
+
+        if (lesson.InstructorId != UserId && !currentUser.IsAdmin)
+            return Result<QuizResponse>.Fail(ErrorType.Forbidden, "Only the course owner can manage this quiz.");
+
+        var quiz = await unitOfWork.Repository<Quiz>().Query()
+            .Include(q => q.Questions).ThenInclude(q => q.Options)
+            .FirstOrDefaultAsync(q => q.LessonId == lessonId, ct);
+
+        if (quiz is null)
+            return Result<QuizResponse>.Fail(ErrorType.NotFound, "No quiz exists for this lesson.");
+
+        return Result<QuizResponse>.Success(ToResponse(quiz, true));
+    }
+
+    /// <inheritdoc />
     public async Task<Result<QuizResponse>> GetForStudentAsync(int id, CancellationToken ct = default)
     {
         if (!UserId.HasValue)
@@ -164,6 +199,7 @@ public sealed class QuizService(
         return Result<QuizResponse>.Success(ToResponse(quiz, false));
     }
 
+    /// <inheritdoc />
     public async Task<Result<QuizResultResponse>> SubmitAsync(int id, SubmitQuizRequest request, CancellationToken ct = default)
     {
         if (!UserId.HasValue)
@@ -255,6 +291,6 @@ public sealed class QuizService(
                 x.QuestionText,
                 x.QuestionType,
                 x.Points,
-                x.Options.Select(o => new QuizOptionResponse(o.OptionId, o.OptionText)).ToList()))
+                x.Options.Select(o => new QuizOptionResponse(o.OptionId, o.OptionText, includeCorrect ? o.IsCorrect : null)).ToList()))
                 .ToList());
 }

@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace EduHubAPI.Controllers;
 
 /// <summary>Endpoints for creating, searching, retrieving, updating, submitting, and deleting courses.</summary>
+/// <param name="courseService">The course service.</param>
 [ApiController]
 [Route("api/courses")]
 [Authorize]

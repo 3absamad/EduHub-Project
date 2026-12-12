@@ -6,6 +6,7 @@ namespace EduHub.Application.Common.DTOs.CategoryDtos
     /// </summary>
     public class UpdateSubCategoryDto
     {
+        /// <summary>Gets or sets the updated subcategory name.</summary>
         public string Name { get; set; } = string.Empty;
     }
 }
